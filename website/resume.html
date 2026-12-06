@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Resume | Evan Saksa</title>
+<meta name="description" content="Resume of Evan Saksa: work experience, projects, education and skills.">
+<meta name="theme-color" content="#f4f5f1">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="preload" href="assets/fonts/archivo-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+<script>document.documentElement.className = 'js';</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="nav">
+  <div class="wrap nav-row">
+    <a class="brand" href="index.html">Evan Saksa</a>
+    <nav class="nav-links" aria-label="Main">
+      <a class="opt" href="index.html#projects">Projects</a>
+      <a class="opt" href="index.html#experience">Experience</a>
+      <a class="opt" href="index.html#education">Education</a>
+      <a class="opt-2" href="resume.html" aria-current="page">Resume</a>
+      <a class="btn btn-small" href="mailto:evansaksa@gmail.com">Email Evan</a>
+    </nav>
+  </div>
+</header>
+
+<main id="main" class="resume">
+  <div class="wrap">
+
+    <div class="resume-head">
+      <div>
+        <h1>Evan Saksa</h1>
+        <ul class="contact-line">
+          <li>Minneapolis, MN</li>
+          <li><a class="plain" href="mailto:evansaksa@gmail.com">evansaksa@gmail.com</a></li>
+          <li><a class="plain" href="https://www.linkedin.com/in/evan-saksa">linkedin.com/in/evan-saksa</a></li>
+          <li><a class="plain" href="https://github.com/EvanSaksa">github.com/EvanSaksa</a></li>
+        </ul>
+      </div>
+      <p class="no-print">
+        <button class="btn btn-quiet" type="button" onclick="window.print()">Print or save as PDF</button>
+      </p>
+    </div>
+
+    <section class="rsec">
+      <h2>Summary</h2>
+      <div>
+        <p>Information Technology Infrastructure student at the University of Minnesota and a Trader Joe's crew member with about five years at the store. I write the beer and spirits order, troubleshoot store laptops, printers and scanners, and train coworkers. Outside work I build Linux, networking and application skills in a personal homelab and through software projects.</p>
+      </div>
+    </section>
+
+    <section class="rsec">
+      <h2>Experience</h2>
+      <div>
+        <div class="entry">
+          <div class="entry-top">
+            <h3>Trader Joe's</h3>
+            <span class="when">Aug 2021 to Sep 2023 &middot; Dec 2023 to present</span>
+          </div>
+          <p class="where">Crew Member &middot; Maple Grove, MN</p>
+          <ul>
+            <li>Write the beer and spirits order for the store, a responsibility I've held for the past year.</li>
+            <li>Troubleshoot routine issues with store laptops, printers, POS systems and scanners, and escalate unresolved hardware problems to store leadership.</li>
+            <li>Train coworkers on store procedures and daily tasks, explaining each step clearly.</li>
+            <li>Help customers in person and by phone, answering questions and resolving concerns during busy shifts.</li>
+            <li>Operate POS and inventory systems accurately on a team of more than 50 crew members.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <section class="rsec">
+      <h2>Projects</h2>
+      <div>
+        <div class="entry">
+          <div class="entry-top">
+            <h3>Personal homelab</h3>
+            <span class="when">2023 to present</span>
+          </div>
+          <p class="where">Infrastructure and networking</p>
+          <ul>
+            <li>Configure and maintain Proxmox VE Linux containers for personal development and application services.</li>
+            <li>Set up virtual networking, firewall rules and Tailscale VPN connectivity across Linux, Windows and macOS systems.</li>
+            <li>Deploy and monitor Node.js, PostgreSQL and Redis services with pm2 and systemd in a personal testing environment.</li>
+          </ul>
+        </div>
+        <div class="entry">
+          <div class="entry-top">
+            <h3>ZipList</h3>
+            <span class="when">2024 to present</span>
+          </div>
+          <p class="where">SaaS company for online resellers, sole founder and operator</p>
+          <ul>
+            <li>Build and run a tool that posts, edits, delists and relists a seller's items on eBay and five other marketplaces, using Next.js, TypeScript, Node.js, Supabase (PostgreSQL) and Redis.</li>
+            <li>Designed the job pipeline: the worker queues one job per marketplace in Redis, and a Linux posting VM with five virtual screens claims each job, with a SQLite journal so no job posts twice after a crash.</li>
+            <li>Host the stack on a Proxmox VE server I built: web app, worker and Redis in LXC containers and self-hosted Supabase in a VM, behind a Cloudflare Tunnel with no open inbound ports and firewall rules per VM.</li>
+            <li>Run a separate staging environment, with automatic deploys from git into versioned release folders and a one-command rollback.</li>
+            <li>Monitor the service with two outage watchers, one on the host and one on an outside VPS, running 24 checks with email alerts.</li>
+            <li>Built and lab-tested, not yet released: one isolated VM per customer with an encrypted data volume, and a key service reached over WireGuard that releases a disk key only to a verified VM start.</li>
+          </ul>
+        </div>
+        <div class="entry">
+          <div class="entry-top">
+            <h3>Order suggestion engine</h3>
+            <span class="when">In progress</span>
+          </div>
+          <p class="where">Personal project, not affiliated with or endorsed by Trader Joe's</p>
+          <ul>
+            <li>An engine that suggests an order and shows the reason behind each number, tested on a simulated store with made-up sales data.</li>
+            <li>Shown as an interactive tablet demo: <a class="plain" href="order-demo/index.html">open the demo</a>.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <section class="rsec">
+      <h2>Education</h2>
+      <div>
+        <div class="entry">
+          <div class="entry-top">
+            <h3>University of Minnesota, Twin Cities</h3>
+            <span class="when">Expected May 2027</span>
+          </div>
+          <p class="where">Bachelor of Applied Science, Information Technology Infrastructure &middot; Security subplan</p>
+          <ul>
+            <li>Relevant coursework: Fundamentals of Information Technology; Introduction to Security: Policy and Regulation.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <section class="rsec">
+      <h2>Skills</h2>
+      <dl class="facts">
+        <div><dt>Operating systems</dt><dd>Windows, macOS, Linux (Ubuntu and Debian)</dd></div>
+        <div><dt>Networking</dt><dd>TCP/IP, DNS, DHCP, subnetting, routing, Tailscale VPN, WireGuard, Cloudflare Tunnel</dd></div>
+        <div><dt>Tools and scripting</dt><dd>Proxmox VE, VirtualBox, SSH, Docker, Git, Python, Bash</dd></div>
+        <div><dt>Microsoft 365</dt><dd>Outlook, Teams, OneDrive and SharePoint (personal use)</dd></div>
+      </dl>
+    </section>
+
+  </div>
+</main>
+
+<footer class="foot">
+  <div class="wrap">
+    <p>Evan Saksa, 2026. The projects on this site are personal work. They are not affiliated with or endorsed by Trader Joe's.</p>
+  </div>
+</footer>
+
+<script src="site.js"></script>
+</body>
+</html>

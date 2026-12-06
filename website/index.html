@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Evan Saksa | IT and security candidate, Minneapolis</title>
+<meta name="description" content="Evan Saksa studies Information Technology Infrastructure at the University of Minnesota, runs his own Linux servers and has worked at Trader Joe's for five years. Looking for an IT or security role.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Evan Saksa, IT and security candidate">
+<meta property="og:description" content="IT Infrastructure student at the University of Minnesota, security subplan. Five years at Trader Joe's. Looking for an IT support, systems or security role.">
+<meta name="theme-color" content="#f4f5f1">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="preload" href="assets/fonts/archivo-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+<script>
+(function () {
+  var d = document.documentElement;
+  d.className = 'js pre';
+  setTimeout(function () { d.classList.remove('pre'); }, 1500);
+})();
+</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="nav">
+  <div class="wrap nav-row">
+    <a class="brand" href="#top">Evan Saksa</a>
+    <nav class="nav-links" aria-label="Main">
+      <a class="opt" href="#projects">Projects</a>
+      <a class="opt" href="#experience">Experience</a>
+      <a class="opt" href="#education">Education</a>
+      <a class="opt-2" href="resume.html">Resume</a>
+      <a class="btn btn-small" href="mailto:evansaksa@gmail.com">Email Evan</a>
+    </nav>
+  </div>
+</header>
+
+<main id="main">
+
+  <section class="hero" id="top">
+    <div class="wrap grid">
+      <div class="hero-text">
+        <h1>Evan Saksa, IT and security candidate</h1>
+        <p class="lead">I study Information Technology Infrastructure at the University of Minnesota, security subplan, and have worked at Trader Joe's for five years. I'm looking for an IT support, systems or security role.</p>
+        <div class="actions">
+          <a class="btn" href="mailto:evansaksa@gmail.com">Email Evan</a>
+          <a class="link" href="resume.html">Read the resume
+            <svg class="arr" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M3 8h9.5M8.5 4 12.5 8l-4 4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </a>
+        </div>
+      </div>
+      <div class="portrait">
+        <div class="portrait-shift">
+          <img src="assets/evan-saksa.jpg" alt="Evan Saksa in a tan suit and dark green tie" width="720" height="720">
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec" id="projects">
+    <div class="wrap">
+      <h2 data-r>Projects on my own time</h2>
+
+      <article class="project grid" data-r>
+        <div class="project-text" data-r>
+          <h3>Personal homelab</h3>
+          <p class="when">2023 to present</p>
+          <p>A Proxmox VE host at home that runs Linux containers for my own development and application services. I set up the virtual networking and the firewall rules, and a Tailscale VPN connects my Linux, Windows and macOS machines to it.</p>
+          <p>Node.js, PostgreSQL and Redis run on it as services, deployed and monitored with pm2 and systemd.</p>
+        </div>
+        <div class="project-side">
+          <div class="lab" role="img" aria-label="Diagram of the homelab. Linux, Windows and macOS machines connect over a Tailscale VPN, through firewall rules, to a Proxmox VE host. The host runs Linux containers on a virtual network with Node.js services, PostgreSQL and Redis, kept running with pm2 and systemd.">
+            <p class="lab-title">My machines</p>
+            <div class="lab-row lab-machines">
+              <div class="node" style="--n:0">Linux<i></i></div>
+              <div class="node" style="--n:1">Windows<i></i></div>
+              <div class="node" style="--n:2">macOS<i></i></div>
+            </div>
+            <div class="lab-bus"></div>
+            <div class="lab-tag">Tailscale VPN</div>
+            <div class="wire"><i></i></div>
+            <div class="node node-mid">Firewall rules</div>
+            <div class="wire wire-2"><i></i></div>
+            <div class="host">
+              <p class="host-name">Proxmox VE host</p>
+              <p class="host-sub">Linux containers on a virtual network</p>
+              <div class="lab-row">
+                <div class="node" style="--n:0">Node.js</div>
+                <div class="node" style="--n:1">PostgreSQL</div>
+                <div class="node" style="--n:2">Redis</div>
+              </div>
+              <p class="host-foot">Services kept running with pm2 and systemd</p>
+            </div>
+          </div>
+        </div>
+      </article>
+
+      <article class="project grid" data-r>
+        <div class="project-text" data-r>
+          <h3>Order suggestion engine</h3>
+          <p class="when">In progress</p>
+          <p>An engine that suggests an order and shows the reason behind each number. It is tested on a simulated store with made-up sales data, and the idea comes from the beer and spirits order I write at work.</p>
+          <p class="note">Personal project, not affiliated with or endorsed by Trader Joe's.</p>
+          <div class="actions">
+            <a class="link" href="order-demo/index.html">Try the order demo
+              <svg class="arr" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M3 8h9.5M8.5 4 12.5 8l-4 4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </a>
+            <a class="link" href="order-demo/how-it-works.html">Read how it works
+              <svg class="arr" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M3 8h9.5M8.5 4 12.5 8l-4 4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </a>
+          </div>
+        </div>
+        <div class="project-side" data-r style="--i:1">
+          <div class="demo">
+            <div class="demo-frame">
+              <iframe src="order-demo/index.html" title="Live preview of the order suggestion demo" loading="lazy" tabindex="-1" aria-hidden="true" scrolling="no" inert></iframe>
+            </div>
+            <a class="demo-link" href="order-demo/index.html" tabindex="-1" aria-hidden="true"></a>
+          </div>
+        </div>
+      </article>
+
+      <article class="project grid zip" data-r>
+        <div class="project-text" data-r>
+          <h3>ZipList<svg class="star" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.8l3.1 6.5 7.1 1-5.2 5 1.3 7.1L12 18l-6.3 3.4L7 14.3l-5.2-5 7.1-1z" fill="currentColor"/></svg><span class="sr"> (featured project)</span></h3>
+          <p class="kind">SaaS company, sole founder and operator</p>
+          <p class="when">2024 to present</p>
+          <p>A SaaS crosslisting tool for online resellers that I founded and build and run on my own. A seller creates an item once, and ZipList posts, edits, delists and relists it on eBay and five other marketplaces.</p>
+          <p class="label">How one listing moves through it</p>
+          <ol class="steps">
+            <li data-s="1">A seller saves an item in the web app. Traffic reaches it through a Cloudflare Tunnel, so the host has no open inbound ports.</li>
+            <li data-s="2">The web app stores the item, its photos and the seller's login in Supabase: PostgreSQL, auth and file storage in a VM.</li>
+            <li data-s="3">The worker puts one job per marketplace on a Redis queue. eBay jobs go straight to eBay's official API.</li>
+            <li data-s="4">The posting VM claims a job. It runs five virtual screens, one per marketplace, and fills in the listing form in a real browser.</li>
+            <li data-s="5">The VM reports the result. A SQLite journal keeps a job from posting twice after a crash, and a logout or CAPTCHA pauses that marketplace until the owner steps in.</li>
+          </ol>
+          <p>Built and lab-tested for the next release, not yet live: one isolated VM per customer, each with its own encrypted data volume. A key service on an outside server, reached over WireGuard, releases a disk key only to a verified VM start.</p>
+          <dl class="facts" data-rs>
+            <div><dt>Stack</dt><dd>Next.js, TypeScript, Node.js, Supabase (PostgreSQL), Redis, SQLite, Python</dd></div>
+            <div><dt>Staging</dt><dd>Its own data VM, web container, hostname and git branch</dd></div>
+            <div><dt>Deploys</dt><dd>Automatic from git into versioned release folders, with a one-command rollback</dd></div>
+            <div><dt>Monitoring</dt><dd>Two outage watchers, one on the host and one on an outside VPS, running 24 checks with email alerts</dd></div>
+          </dl>
+        </div>
+        <div class="project-side project-stick" data-r style="--i:1">
+          <div class="flow" role="img" aria-label="Diagram of the ZipList system. A seller's browser reaches the web app through a Cloudflare Tunnel. The web app, the worker and the Redis job queue each run in an LXC container on a Proxmox VE host, and Supabase runs in a VM. The worker sends eBay jobs to eBay's official API and queues the rest in Redis. A posting VM, firewalled from the local network, claims those jobs and posts to Poshmark, Mercari, Depop, Vinted and Grailed from five virtual screens, with a SQLite journal so no job posts twice. An outside VPS runs a second outage watcher that checks the host.">
+            <div class="flow-grid">
+              <div class="node" data-s="1"><b>Seller's browser</b><span>Creates an item once</span></div>
+              <div class="node node-out"><b>Outside VPS</b><span>Second outage watcher</span></div>
+            </div>
+            <div class="flow-grid flow-wires flow-tall">
+              <div class="wire" data-s="1"><i></i><em>Cloudflare Tunnel</em></div>
+              <div class="wire wire-dash"><em class="quiet">Health checks</em></div>
+            </div>
+            <div class="flow-host">
+              <div class="flow-grid">
+                <div class="wire" data-s="1"><i></i></div>
+                <div class="flow-hostname"><b>Proxmox VE host</b><span>Firewall rules per VM</span></div>
+              </div>
+              <div class="flow-grid">
+                <div class="node" data-s="1 2"><b>Web app</b><span>Next.js, LXC container</span></div>
+                <div class="node" data-s="2"><b>Supabase</b><span>PostgreSQL, logins, files, VM</span></div>
+                <div class="hlink" data-s="2"></div>
+              </div>
+              <div class="flow-grid flow-wires"><div class="wire" data-s="3"><i></i></div><div></div></div>
+              <div class="flow-grid">
+                <div class="node" data-s="3"><b>Worker</b><span>Node.js, LXC container</span></div>
+                <div class="node" data-s="3 4"><b>Redis job queue</b><span>LXC container</span></div>
+                <div class="hlink hlink-arrow" data-s="3"></div>
+              </div>
+              <div class="flow-grid flow-wires"><div class="wire" data-s="3"></div><div class="wire" data-s="4"><i></i></div></div>
+              <div class="flow-grid">
+                <div class="wire" data-s="3"><i></i><em class="quiet">eBay API</em></div>
+                <div class="flow-vmcell">
+                  <div class="vm" data-s="4 5">
+                    <b>Posting VM</b><span>Linux desktop, firewalled from the LAN</span>
+                    <p>Five virtual screens</p>
+                    <div class="chips"><span>Poshmark</span><span>Mercari</span><span>Depop</span><span>Vinted</span><span>Grailed</span></div>
+                    <p>SQLite journal, so no job posts twice</p>
+                  </div>
+                  <div class="wire wire-stub" data-s="5"></div>
+                </div>
+              </div>
+            </div>
+            <div class="flow-grid flow-wires"><div class="wire" data-s="3"></div><div class="wire" data-s="5"><i></i></div></div>
+            <div class="flow-grid">
+              <div class="node node-out" data-s="3"><b>eBay</b><span>Official API</span></div>
+              <div class="node node-out" data-s="5"><b>Five marketplaces</b><span>Posted from the VM's browser</span></div>
+            </div>
+          </div>
+        </div>
+      </article>
+    </div>
+  </section>
+
+  <section class="sec sec-alt" id="experience">
+    <div class="wrap">
+      <h2 data-r>Work experience</h2>
+      <div class="grid exp">
+        <div class="exp-meta" data-r>
+          <h3>Crew Member</h3>
+          <p>Trader Joe's, Maple Grove, MN</p>
+          <p class="total">Five years in total</p>
+          <p class="dates">Aug 2021 to Sep 2023<br>Dec 2023 to present</p>
+        </div>
+        <ul class="duties" data-rs>
+          <li><b>Hardware</b><span>I troubleshoot routine issues with store laptops, printers, POS systems and scanners, and escalate unresolved hardware problems to store leadership.</span></li>
+          <li><b>Ordering</b><span>I write the beer and spirits order for the store, a responsibility I've held for the past year.</span></li>
+          <li><b>Training</b><span>I train coworkers on store procedures and daily tasks.</span></li>
+          <li><b>Customers</b><span>I help customers in person and by phone, answering questions and resolving concerns.</span></li>
+          <li><b>Systems</b><span>I operate the POS and inventory systems on a team of more than 50 crew members.</span></li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec" id="education">
+    <div class="wrap">
+      <h2 data-r>Education and tools</h2>
+      <div class="grid edu">
+        <div class="edu-main" data-r>
+          <h3>University of Minnesota, Twin Cities</h3>
+          <p class="when">Expected May 2027</p>
+          <p>Bachelor of Applied Science in Information Technology Infrastructure, Security subplan.</p>
+          <p class="label">Relevant coursework</p>
+          <ul>
+            <li>Fundamentals of Information Technology</li>
+            <li>Introduction to Security: Policy and Regulation</li>
+          </ul>
+        </div>
+        <div class="edu-tools">
+          <h3 data-r>Tools I use</h3>
+          <dl class="facts" data-rs>
+            <div><dt>Operating systems</dt><dd>Windows, macOS, Linux (Ubuntu and Debian)</dd></div>
+            <div><dt>Networking</dt><dd>TCP/IP, DNS, DHCP, subnetting, routing, Tailscale VPN, WireGuard, Cloudflare Tunnel</dd></div>
+            <div><dt>Tools and scripting</dt><dd>Proxmox VE, VirtualBox, SSH, Docker, Git, Python, Bash</dd></div>
+            <div><dt>Microsoft 365</dt><dd>Outlook, Teams, OneDrive and SharePoint (personal use)</dd></div>
+          </dl>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div class="ticker" aria-hidden="true">
+    <div class="ticker-track">
+      <ul><li>Linux</li><li>Windows</li><li>macOS</li><li>Proxmox VE</li><li>Tailscale VPN</li><li>WireGuard</li><li>Cloudflare Tunnel</li><li>TCP/IP</li><li>DNS</li><li>DHCP</li><li>SSH</li><li>Docker</li><li>Git</li><li>Python</li><li>Bash</li><li>Node.js</li><li>Next.js</li><li>TypeScript</li><li>PostgreSQL</li><li>Redis</li></ul>
+      <ul><li>Linux</li><li>Windows</li><li>macOS</li><li>Proxmox VE</li><li>Tailscale VPN</li><li>WireGuard</li><li>Cloudflare Tunnel</li><li>TCP/IP</li><li>DNS</li><li>DHCP</li><li>SSH</li><li>Docker</li><li>Git</li><li>Python</li><li>Bash</li><li>Node.js</li><li>Next.js</li><li>TypeScript</li><li>PostgreSQL</li><li>Redis</li></ul>
+    </div>
+  </div>
+
+  <section class="sec close" id="contact">
+    <div class="wrap grid close-body">
+      <div class="close-text">
+        <h2 data-r>Open to IT and security roles</h2>
+        <p class="lead" data-r>Email is the best way to reach me. The resume page has the full detail.</p>
+        <div class="actions" data-r>
+          <a class="btn" href="mailto:evansaksa@gmail.com">Email Evan</a>
+          <a class="link" href="resume.html">Read the resume
+            <svg class="arr" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M3 8h9.5M8.5 4 12.5 8l-4 4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </a>
+        </div>
+      </div>
+      <ul class="reach" data-rs>
+        <li><span>Email</span><a class="plain" href="mailto:evansaksa@gmail.com">evansaksa@gmail.com</a></li>
+        <li><span>LinkedIn</span><a class="plain" href="https://www.linkedin.com/in/evan-saksa">linkedin.com/in/evan-saksa</a></li>
+        <li><span>GitHub</span><a class="plain" href="https://github.com/EvanSaksa">github.com/EvanSaksa</a></li>
+        <li><span>Based in</span>Minneapolis, MN</li>
+      </ul>
+    </div>
+    <footer class="foot">
+      <div class="wrap">
+        <p>Evan Saksa, 2026. The projects on this site are personal work. They are not affiliated with or endorsed by Trader Joe's.</p>
+      </div>
+    </footer>
+  </section>
+
+</main>
+
+<script src="site.js"></script>
+</body>
+</html>

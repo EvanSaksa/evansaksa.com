@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Order suggestion demo</title>
+<style>
+  :root { --ink:#1d2330; --muted:#5b6474; --paper:#f5f1ea; --line:#ddd6c9; --accent:#b3202a; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--paper); color:var(--ink); font:16px/1.55 system-ui, "Segoe UI", Roboto, sans-serif; }
+  .page { max-width:1500px; margin:0 auto; padding:32px 24px 48px; display:grid; grid-template-columns:minmax(0,1.75fr) minmax(300px,1fr); gap:40px; align-items:start; }
+  @media (max-width:1050px) { .page { grid-template-columns:1fr; } }
+
+  /* ---------- tablet ---------- */
+  .tablet-wrap { overflow-x:auto; padding-bottom:8px; position:sticky; top:24px; }
+  @media (max-width:1050px) { .tablet-wrap { position:static; } }
+  .tablet { position:relative; min-width:760px; background:#17181a; border-radius:38px; padding:34px 46px 38px; box-shadow:0 18px 40px rgba(0,0,0,.28), inset 0 0 0 3px #2b2d31; }
+  .tablet::before, .tablet::after { content:""; position:absolute; top:-5px; width:120px; height:16px; background:#17181a; border-radius:10px 10px 0 0; }
+  .tablet::before { left:70px; } .tablet::after { right:70px; }
+  .side-btn { position:absolute; left:-5px; top:120px; width:9px; height:54px; background:#e9b616; border-radius:4px 0 0 4px; }
+  .cam { position:absolute; right:20px; top:50%; width:9px; height:9px; border-radius:50%; background:#33363b; }
+  .screen { position:relative; background:#eef2f6; border-radius:3px; overflow:hidden; font-size:11.5px; line-height:1.3; color:#3a4350; }
+  .redact { filter:blur(4px); user-select:none; }
+
+  .statusbar { background:#c8242f; color:#fff; display:flex; justify-content:space-between; padding:3px 12px; font-weight:600; font-size:10.5px; }
+  .topbar { display:grid; grid-template-columns:auto auto 1fr auto auto; gap:12px; align-items:center; padding:8px 14px 4px; background:linear-gradient(#e3e8ee,#eef2f6); }
+  .back { color:#2c57b8; font-size:14px; line-height:1.15; }
+  .dot { width:18px; height:18px; border-radius:50%; background:#58c13a; display:inline-block; vertical-align:middle; margin-right:8px; }
+  .btn { border:1.5px solid #5f76a8; background:#f7f9fc; color:#27344d; border-radius:4px; padding:5px 12px; font:inherit; font-weight:600; cursor:pointer; text-align:center; }
+  .btn.pink { border-color:#d98aa0; color:#c2385c; letter-spacing:.03em; font-size:10px; padding:6px 10px; }
+  .btn.green { border-color:#9bc79b; color:#3f8f45; letter-spacing:.05em; }
+  .state { color:#2f9a3c; font-size:17px; font-weight:700; text-align:center; }
+  .store { color:#2c57b8; font-size:15px; font-weight:600; text-align:right; line-height:1.1; }
+  .store small { display:block; color:#55606f; font-weight:400; font-size:13px; }
+  .meta { display:grid; grid-template-columns:1.1fr 1.1fr 1fr; gap:4px 18px; padding:6px 30px 4px; }
+  .meta b { font-weight:600; color:#27303d; margin-right:5px; }
+  .tools { display:flex; justify-content:space-between; align-items:center; padding:4px 14px 8px 22px; }
+  .search { border:1px solid #c5ccd6; background:#f6f8fb; color:#8a93a1; font-style:italic; padding:5px 34px 5px 8px; border-radius:2px; }
+  .tools .btn + .btn { margin-left:10px; }
+
+  table { width:100%; border-collapse:collapse; table-layout:fixed; }
+  th { font-weight:500; color:#3d4756; padding:6px 4px; vertical-align:bottom; }
+  th.day { background:#dfe3e8; } th.tom { background:#4a1fa8; color:#fff; font-weight:700; } th.new { background:#d8d0ee; color:#3355c0; font-weight:600; }
+  td { padding:5px 4px; text-align:center; border-bottom:1px solid #e3e7ec; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  td.l, th.l { text-align:left; padding-left:14px; }
+  tr.cat td { background:#9fd4ea; color:#1f3f58; font-size:10px; letter-spacing:.02em; text-align:left; padding-left:150px; border:0; }
+  tr.item { background:#f7f9fb; cursor:pointer; } tr.item:nth-child(4n) { background:#eceff3; }
+  tr.item:hover td, tr.item.sel td { background:#fff6d6; }
+  td.tom { border-left:1.5px dashed #5a6fd0; border-right:1.5px dashed #5a6fd0; }
+  td.tom input { width:34px; border:1px solid transparent; background:transparent; font:inherit; text-align:center; color:#27303d; }
+  td.tom input:focus { outline:none; border-color:#4a1fa8; background:#fff; }
+  td.tom.locked { background:#e9b6c4 !important; }
+  td.aoq { color:#2c57b8; font-weight:700; } td.bs { color:#2c57b8; }
+  .flag { display:inline-block; width:7px; height:7px; border-radius:50%; background:#e08a00; margin-left:5px; vertical-align:middle; }
+  tr.total td { background:#fff; border:0; padding:7px 4px; } tr.total td.g { background:#dfe3e8; }
+
+  .ai { padding:7px 14px 8px 22px; background:#f1edfb; border-top:1px solid #d8d0ee; border-bottom:1px solid #d8d0ee; }
+  .ai .line { display:flex; gap:8px; align-items:center; }
+  .ai label { font-weight:700; color:#4a1fa8; white-space:nowrap; }
+  .ai input { flex:1; min-width:0; font:inherit; padding:6px 8px; border:1.5px solid #8f7fd0; border-radius:3px; background:#fff; color:#27303d; }
+  .ai input:focus { outline:2px solid #4a1fa8; outline-offset:0; }
+  .ai .go { background:#4a1fa8; border-color:#4a1fa8; color:#fff; letter-spacing:.05em; white-space:nowrap; }
+  .ai .go:disabled, .ai input:disabled { opacity:.55; cursor:default; }
+  .ai .chips { margin-top:5px; display:flex; flex-wrap:wrap; gap:5px; align-items:center; color:#5b6474; }
+  .ai .chip { border:1px solid #b9aee6; background:#fff; color:#3b2a86; border-radius:11px; padding:2px 9px; font:inherit; font-size:10.5px; cursor:pointer; }
+  .ai .out { margin-top:6px; color:#27303d; font-size:12px; line-height:1.4; }
+  .ai .out b { color:#4a1fa8; } .ai .out .aimeta { color:#6a7382; font-size:10.5px; margin-top:2px; }
+  .ai .out button { border:0; background:none; color:#2c57b8; font:inherit; cursor:pointer; text-decoration:underline; padding:0; margin-left:8px; }
+  .pill { display:inline-block; background:#4a1fa8; color:#fff; font-size:9px; font-weight:700; border-radius:8px; padding:1px 5px; margin-left:4px; vertical-align:middle; letter-spacing:.04em; }
+  td.aoq { overflow:visible; text-overflow:clip; }
+  .sheet .aibox { background:#f1edfb; border-left:3px solid #4a1fa8; padding:6px 10px; margin-bottom:8px; border-radius:2px; }
+  .sheet { position:absolute; left:0; right:0; bottom:0; background:#fff; border-top:3px solid #4a1fa8; padding:12px 18px 14px; box-shadow:0 -8px 20px rgba(20,30,60,.18); display:none; font-size:12.5px; }
+  .sheet.open { display:block; }
+  .sheet h3 { margin:0 0 6px; font-size:14px; color:#b3202a; }
+  .sheet .close { position:absolute; right:12px; top:8px; border:0; background:none; font-size:18px; cursor:pointer; color:#5b6474; }
+  .sheet .grid { display:grid; grid-template-columns:repeat(3,1fr) 1.6fr; gap:14px; align-items:start; }
+  .sheet .k { color:#6a7382; font-size:10.5px; text-transform:uppercase; letter-spacing:.05em; }
+  .sheet .v { font-size:18px; font-weight:700; color:#27303d; }
+  .sheet ul { margin:0; padding-left:16px; } .sheet li { margin-bottom:2px; }
+  .risk { height:7px; background:#e3e7ec; border-radius:4px; margin-top:5px; overflow:hidden; } .risk i { display:block; height:100%; background:#e08a00; }
+  .navbar { background:#17181a; height:26px; display:flex; justify-content:flex-end; gap:34px; align-items:center; padding-right:56px; color:#d9dbde; font-size:11px; }
+
+  /* ---------- side panel ---------- */
+  .eyebrow { color:var(--accent); font-weight:700; letter-spacing:.08em; text-transform:uppercase; font-size:12px; }
+  h1 { font:700 34px/1.12 Georgia, "Times New Roman", serif; margin:6px 0 14px; }
+  .lead { font-size:17px; color:#333b49; }
+  .try { background:#fff; border:1px solid var(--line); border-left:4px solid #4a1fa8; padding:10px 14px; border-radius:4px; margin:18px 0 26px; font-size:15px; }
+  h2 { font-size:13px; letter-spacing:.08em; text-transform:uppercase; color:var(--muted); margin:28px 0 10px; }
+  .pair { border-top:1px solid var(--line); padding:12px 0; }
+  .pair .pain { font-weight:600; } .pair .fix { color:#333b49; margin-top:2px; }
+  .note { font-size:14.5px; font-weight:600; color:#7a0c14; background:#fde4e4; border:2px solid #c8242f; border-left-width:10px; border-radius:4px; padding:12px 16px; margin:0 0 18px; }
+  .note strong { display:block; color:#c8242f; font-size:13px; font-weight:800; letter-spacing:.12em; text-transform:uppercase; margin-bottom:2px; }
+  .res { margin:4px 0 12px; }
+  .res .row { display:grid; grid-template-columns:150px 1fr 52px; gap:10px; align-items:center; padding:5px 0; font-size:14.5px; }
+  .res .track { height:16px; position:relative; }
+  .res .bar { position:absolute; left:0; top:0; bottom:0; border-radius:0 4px 4px 0; }
+  .res .num { font-weight:700; text-align:right; font-variant-numeric:tabular-nums; }
+  .small { font-size:13.5px; color:var(--muted); }
+  .more { display:inline-block; margin-top:14px; background:#27303d; color:#fff; text-decoration:none; padding:10px 16px; border-radius:4px; font-weight:600; }
+  .more:hover { background:#3a4558; }
+</style>
+</head>
+<body>
+<main class="page">
+
+  <section class="tablet-wrap" aria-label="Tablet demo">
+    <p class="note" role="note"><strong>&#9888; Disclaimer</strong>Every number on this screen is made up. The layout is modelled on the ordering screen I use as a crew member, with identifying details blurred. Product names and shelf prices are public. This is a personal project and is not affiliated with or endorsed by Trader Joe's.</p>
+    <div class="tablet">
+      <span class="side-btn"></span><span class="cam"></span>
+      <div class="screen">
+        <div class="statusbar"><span>9:02 PM</span><span>93%</span></div>
+        <div class="topbar">
+          <div class="back">&larr; Return to Order<br>&nbsp;&nbsp;&nbsp;&nbsp;List</div>
+          <div><span class="dot"></span><button class="btn">Order<br>History</button></div>
+          <div class="state">[ Valuated ] 8 hours until sweep</div>
+          <button class="btn green">VALUATE</button>
+          <div class="store">Store<small class="redact">000</small></div>
+        </div>
+        <div class="meta">
+          <div><b>Sweep Date:</b> Saturday 5:30 AM</div>
+          <div><b>Vendor Name:</b> <span class="redact">[00000] DISTRIBUTOR NAME</span></div>
+          <div><b>Section Leader:</b> <span class="redact">Crew Member</span></div>
+          <div><b>Delivery Date:</b> Tuesday</div>
+          <div><b>Order Name:</b> BEER</div>
+          <div><b>Department(s):</b> BEER</div>
+        </div>
+        <div class="tools">
+          <span class="search">Search for SKU or Description</span>
+          <span><button class="btn pink">ADD BACKSTOCK</button><button class="btn pink" id="populate">POPULATE ORDER</button></span>
+        </div>
+        <div class="ai" id="ai">
+          <div class="line">
+            <label for="note">Note for the AI</label>
+            <input id="note" maxlength="300" autocomplete="off" placeholder="Tell it what the sales data can't see, then press Ask AI" disabled>
+            <button class="btn go" id="ask" disabled>ASK AI</button>
+          </div>
+          <div class="chips" id="chips"><span>Try:</span></div>
+          <div class="out" id="ai-out" aria-live="polite">Checking whether the AI is connected&hellip;</div>
+        </div>
+        <table>
+          <colgroup><col style="width:8%"><col style="width:29%"><col style="width:7%"><col style="width:7%"><col style="width:6%"><col style="width:7%"><col style="width:8%"><col style="width:7%"><col style="width:10%"><col style="width:8%"><col style="width:9%"></colgroup>
+          <thead><tr>
+            <th class="l">SKU</th><th>Description</th><th>Price</th><th>SKU / PU</th><th>MAX</th>
+            <th class="day">Wed<br>Order</th><th class="day">Thu<br>Yesterday<br>Order</th><th class="day">Fri<br>Today<br>Order</th>
+            <th class="tom">Sat<br>Tomorrow &#9998;</th><th class="new">AOQ</th><th class="new">Backstock<br>Total</th>
+          </tr></thead>
+          <tbody id="rows"></tbody>
+        </table>
+        <div class="sheet" id="sheet"></div>
+      </div>
+      <div class="navbar"><span>&#9664;</span><span>&#9679;</span><span>&#9632;</span></div>
+    </div>
+  </section>
+
+  <aside>
+    <div class="eyebrow">Concept demo</div>
+    <h1>A suggested order you have a reason to read</h1>
+    <p class="lead">I write the beer and spirits order at my store. The screen already suggests a quantity for every item, but a bare number gives a writer nothing to judge it by. This demo keeps the screen the same and changes what sits behind the AOQ column.</p>
+    <div class="try"><b>Try it.</b> The AOQ column is the engine's real output for one Friday in a simulated store. Tap any item to see why it got its number. Then give the AI a note, the way a writer would, and watch it change the order and explain itself. Tap <b>Populate Order</b> to accept the suggestions, then change any you disagree with.</div>
+
+    <h2>The pain, and what the engine does about it</h2>
+    <div class="pair"><div class="pain">An empty shelf looks like "nobody wanted it".</div><div class="fix">The engine spots a sell-out from how long an item has gone quiet and how much should have been left, and doesn't learn the wrong lesson from it.</div></div>
+    <div class="pair"><div class="pain">Nobody counts stock or enters backstock.</div><div class="fix">On-hand is worked out from confirmed deliveries minus sales, and corrected every time an item sells out. No extra work for the crew.</div></div>
+    <div class="pair"><div class="pain">Friday's order is written before the weekend happens.</div><div class="fix">A model trained on the store's own sales forecasts each day until the next truck, including holidays, weather and game days.</div></div>
+    <div class="pair"><div class="pain">Hundreds of items, and only a few need a person.</div><div class="fix">Routine items are filled in. The handful that need judgment are flagged with an orange dot.</div></div>
+    <div class="pair"><div class="pain">It has to be cheap across every store.</div><div class="fix" id="cheap">The model is small. It trains on an ordinary PC and needs no paid AI service to run.</div></div>
+
+    <h2>Results</h2>
+    <div id="results"></div>
+    <a class="more" href="how-it-works.html">See the data and how the engine works &rarr;</a>
+  </aside>
+</main>
+
+<script src="results.js"></script>
+<script>
+// Every figure comes from results.js, which engine/run.py writes from the simulated store.
+const R = window.RESULTS;
+const ITEMS = [];
+for (const r of (R ? R.tablet.rows : [])) {
+  if (!ITEMS.length || ITEMS[ITEMS.length - 1].cat !== r.cat) ITEMS.push({ cat: r.cat, header: true });
+  ITEMS.push(r);
+}
+const pct = n => n < 1 ? "under 1%" : n > 99 ? "over 99%" : n + "%";
+const suggested = i => i.ai ? i.ai.cases : i.aoq;
+
+const rows = document.getElementById("rows"), sheet = document.getElementById("sheet");
+const items = ITEMS.filter(i => !i.header);
+
+function render() {
+  rows.innerHTML = "";
+  for (const it of ITEMS) {
+    const tr = document.createElement("tr");
+    if (it.header) { tr.className = "cat"; tr.innerHTML = `<td colspan="11">${it.cat}</td>`; rows.append(tr); continue; }
+    tr.className = "item"; tr.dataset.sku = it.sku;
+    tr.innerHTML = `<td class="l">${it.sku}</td><td class="l">${it.name}</td><td>${it.price}</td><td>${it.pu}</td><td>${it.max}</td>
+      <td>${it.wed}</td><td>${it.thu}</td><td>${it.fri}</td>
+      <td class="tom${it.locked ? " locked" : ""}">${it.locked ? "" : `<input inputmode="numeric" aria-label="Cases to order" value="${it.order ?? ""}">`}</td>
+      <td class="aoq">${it.ai && it.ai.changed ? `${it.ai.cases}<span class="pill" title="The AI changed this from ${it.aoq}">AI</span>` : it.aoq}${it.flag ? '<span class="flag" title="Needs a look"></span>' : ""}</td><td class="bs">0.0</td>`;
+    rows.append(tr);
+  }
+  const sum = k => items.reduce((a, i) => a + (Number(i[k]) || 0), 0);
+  const each = items.reduce((a, i) => a + (Number(i.order) || 0) * i.pu, 0);
+  const tr = document.createElement("tr"); tr.className = "total";
+  tr.innerHTML = `<td></td><td class="l">Total Case (Total Each)</td><td></td><td></td><td></td>
+    <td class="g">${sum("wed")}</td><td class="g">${sum("thu")}</td><td class="g">${sum("fri")}</td>
+    <td class="tom">${sum("order")} (${each})</td><td>${items.reduce((a, i) => a + suggested(i), 0)}</td><td></td>`;
+  rows.append(tr);
+}
+
+function openSheet(it) {
+  document.querySelectorAll("tr.item").forEach(r => r.classList.toggle("sel", r.dataset.sku === it.sku));
+  sheet.innerHTML = `<button class="close" aria-label="Close">&times;</button>
+    <h3>${it.name}${it.flag ? ": " + it.flag : ""}</h3>
+    <div class="grid">
+      <div><div class="k">Suggested</div><div class="v">${suggested(it)} ${suggested(it) === 1 ? "case" : "cases"}</div></div>
+      <div><div class="k">On hand (estimate)</div><div class="v">${it.onHand.toFixed(1)} cases</div></div>
+      <div><div class="k">Chance it runs out if you order 0</div><div class="v">${pct(it.risk)}</div><div class="risk"><i style="width:${it.risk}%"></i></div></div>
+      <div><div class="k">Why</div><div class="aibox" hidden></div><ul>${it.why.map(w => `<li>${w}</li>`).join("")}</ul></div>
+    </div>`;
+  if (it.ai && it.ai.reason) {
+    const box = sheet.querySelector(".aibox"); box.hidden = false;
+    const b = document.createElement("b"); b.textContent = it.ai.changed ? `AI changed this from ${it.aoq} to ${it.ai.cases}: ` : "AI: ";
+    box.append(b, it.ai.reason);
+  }
+  sheet.classList.add("open");
+  sheet.querySelector(".close").onclick = () => { sheet.classList.remove("open"); document.querySelectorAll("tr.sel").forEach(r => r.classList.remove("sel")); };
+}
+
+rows.addEventListener("click", e => {
+  const tr = e.target.closest("tr.item"); if (!tr || e.target.tagName === "INPUT") return;
+  openSheet(items.find(i => i.sku === tr.dataset.sku));
+});
+rows.addEventListener("change", e => {
+  if (e.target.tagName !== "INPUT") return;
+  const it = items.find(i => i.sku === e.target.closest("tr").dataset.sku);
+  const n = Math.max(0, Math.min(it.max, parseInt(e.target.value, 10) || 0));
+  it.order = n || undefined; render();
+});
+document.getElementById("populate").onclick = () => { items.forEach(i => { if (!i.locked) i.order = suggested(i) || undefined; }); render(); };
+render();
+
+// The AI note box: a note goes to the server, the server asks the AI model, and the decision comes back.
+(function () {
+  const note = document.getElementById("note"), ask = document.getElementById("ask"), out = document.getElementById("ai-out"), chips = document.getElementById("chips");
+  const say = text => { out.textContent = text; };
+  ["Big football game Sunday, expect a rush on lager", "The cider display comes down tomorrow", "Hazy IPA is featured on the end cap all week", "Heat wave this weekend"].forEach(t => {
+    const b = document.createElement("button"); b.className = "chip"; b.type = "button"; b.textContent = t;
+    b.onclick = () => { if (!note.disabled) { note.value = t; note.focus(); } };
+    chips.append(b);
+  });
+  function reset() { items.forEach(i => { delete i.ai; }); sheet.classList.remove("open"); render(); say("Type a note or pick an example, then press Ask AI."); }
+  function show(d) {
+    const by = {}; d.items.forEach(i => { by[i.sku] = i; });
+    items.forEach(i => { if (d.ai && by[i.sku]) i.ai = by[i.sku]; else delete i.ai; });
+    sheet.classList.remove("open"); render();
+    out.textContent = "";
+    if (!d.ai) { say(d.message || "The engine's numbers are shown."); return; }
+    const n = d.items.filter(i => i.changed).length;
+    const b = document.createElement("b"); b.textContent = n ? `AI changed ${n} ${n === 1 ? "item" : "items"}. ` : "AI kept the engine's order. ";
+    const meta = document.createElement("div"); meta.className = "aimeta";
+    meta.textContent = `Decided by ${d.model} in ${d.seconds} seconds. Tap a changed item to see its reason.`;
+    const undo = document.createElement("button"); undo.type = "button"; undo.textContent = "Reset"; undo.onclick = reset;
+    meta.append(undo); out.append(b, d.summary, meta);
+  }
+  async function go() {
+    const text = note.value.trim(); if (!text || ask.disabled) return;
+    ask.disabled = true; note.disabled = true; say("The AI is reading the note and the engine's numbers\u2026");
+    try {
+      const r = await fetch("/api/order-note", { method:"POST", headers:{ "Content-Type":"application/json" }, body:JSON.stringify({ note:text }) });
+      show(await r.json());
+    } catch (e) { say("Could not reach the server. The engine's numbers are shown."); }
+    ask.disabled = false; note.disabled = false;
+  }
+  ask.onclick = go; note.addEventListener("keydown", e => { if (e.key === "Enter") go(); });
+  fetch("/api/status").then(r => r.ok ? r.json() : Promise.reject()).then(s => {
+    if (!s.live) { say("The live AI is switched off right now. The tablet shows the engine's numbers."); return; }
+    note.disabled = false; ask.disabled = false; say("Type a note or pick an example, then press Ask AI.");
+  }).catch(() => say("The live AI runs when this page is served from my server. Here the tablet shows the engine's numbers."));
+})();
+
+// Side panel: measured results
+(function () {
+  const box = document.getElementById("results");
+  if (!R) { box.textContent = "Results file not found. Run engine/run.py to create results.js."; return; }
+  const s = R.same_stock, f = n => n.toFixed(1) + "%";
+  const lines = [["Plain 4-week average", s.lost_pct.average, "#f2a600"], ["Simulated order writer", s.lost_pct.writer, "#f47230"], ["This engine", s.lost_pct.engine, "#257de0"]];
+  const top = Math.max(...lines.map(l => l[1]));
+  const p = document.createElement("p");
+  p.textContent = `Tested on ${R.meta.stores} simulated stores over a simulated year. Each method was given the same amount of stock to work with (about ${s.days_of_stock.toFixed(1)} days' worth on hand). Share of customer demand lost to an empty shelf:`;
+  const res = document.createElement("div"); res.className = "res";
+  for (const [name, v, color] of lines) {
+    const row = document.createElement("div"); row.className = "row";
+    const a = document.createElement("span"); a.textContent = name;
+    const t = document.createElement("span"); t.className = "track";
+    const bar = document.createElement("span"); bar.className = "bar"; bar.style.width = (100 * v / top) + "%"; bar.style.background = color;
+    const n = document.createElement("span"); n.className = "num"; n.textContent = f(v);
+    t.append(bar); row.append(a, t, n); res.append(row);
+  }
+  const q = document.createElement("p"); q.className = "small";
+  q.textContent = `The engine lost fewer sales than the simulated writer in ${s.engine_wins} of ${R.meta.stores} stores. The plain average is my own stand-in for a simple rule. It is not Trader Joe's actual AOQ, which I have no inside knowledge of.`;
+  box.append(p, res, q);
+  if (R.meta.train_seconds) document.getElementById("cheap").textContent =
+    `The model is small. Training on two years of one store's beer sales took ${R.meta.train_seconds.toFixed(1)} seconds on my PC, and working out one order takes about ${Math.round(R.meta.order_ms)} milliseconds. No paid AI service is needed to run it.`;
+})();
+</script>
+</body>
+</html>

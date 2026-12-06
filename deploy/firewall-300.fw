@@ -1,0 +1,26 @@
+# Proxmox firewall rules for the container (a copy of /etc/pve/firewall/300.fw on the host).
+# In: only SSH, only from one PC. Out: the internet, but nothing on the private network.
+
+[OPTIONS]
+
+enable: 1
+dhcp: 0
+macfilter: 1
+ipfilter: 1
+ndp: 0
+radv: 0
+policy_in: DROP
+policy_out: ACCEPT
+log_level_in: nolog
+log_level_out: nolog
+
+[RULES]
+
+IN ACCEPT -source 192.168.0.173 -p tcp -dport 22 # SSH from the desktop PC only
+OUT DROP -dest 192.168.0.0/16 -log info # the private network and everything else on the server
+OUT DROP -dest 10.0.0.0/8 -log info
+OUT DROP -dest 172.16.0.0/12 -log info
+OUT DROP -dest 169.254.0.0/16 -log info
+OUT DROP -dest 100.64.0.0/10 -log info
+OUT DROP -dest 224.0.0.0/4
+OUT DROP -dest ::/0 # no IPv6

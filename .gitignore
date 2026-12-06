@@ -1,0 +1,12 @@
+# Secrets and runtime files: never in git
+server/.env
+server/logs/
+
+# Python leftovers
+__pycache__/
+*.pyc
+
+# Local tooling, working notes and the superseded first data generator
+.claude/
+website/_design/
+old/

@@ -1,0 +1,38 @@
+[Unit]
+Description=Personal website and order demo
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=portfolio
+Group=portfolio
+WorkingDirectory=/opt/portfolio
+Environment=PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
+# Visitors arrive through the Cloudflare tunnel, which puts their address in this header.
+# The service only listens on localhost, so nothing but the tunnel can set it.
+Environment=ORDER_AI_IP_HEADER=CF-Connecting-IP
+ExecStart=/opt/portfolio/venv/bin/python -m uvicorn server.app:app --host 127.0.0.1 --port 8765
+Restart=on-failure
+RestartSec=3
+
+# The service runs as a user with no login and no rights, and can write to one folder only.
+NoNewPrivileges=true
+ProtectSystem=strict
+ReadWritePaths=/opt/portfolio/server/logs
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectControlGroups=true
+ProtectKernelModules=true
+ProtectKernelTunables=true
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+RestrictNamespaces=true
+RestrictSUIDSGID=true
+LockPersonality=true
+CapabilityBoundingSet=
+SystemCallFilter=@system-service
+SystemCallArchitectures=native
+MemoryMax=512M
+
+[Install]
+WantedBy=multi-user.target
