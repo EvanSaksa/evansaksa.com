@@ -1,0 +1,16 @@
+[Unit]
+Description=Check what the container can reach (results shown on the hosting page)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+# Same user as the web service, so the test sees what a compromised web service would see.
+User=portfolio
+Group=portfolio
+ExecStart=/usr/bin/python3 /opt/portfolio/repo/deploy/selftest.py
+NoNewPrivileges=true
+ProtectSystem=strict
+ReadWritePaths=/opt/portfolio/server/logs
+ProtectHome=true
+PrivateTmp=true

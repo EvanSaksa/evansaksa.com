@@ -1,0 +1,475 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How this site is hosted | Evan Saksa</title>
+<meta name="description" content="How evansaksa.com runs: one isolated container on my own Proxmox server, reached through a Cloudflare Tunnel, updated from git, with the firewall re-tested every 15 minutes.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="How this site is hosted">
+<meta property="og:description" content="One isolated container, no open ports, updates from git, and a firewall test that re-runs every 15 minutes.">
+<meta name="theme-color" content="#f4f5f1">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="preload" href="assets/fonts/archivo-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+<style>
+/* Page-only styles. The shared look comes from style.css. */
+
+/* hero: text left, live figures right */
+.live { grid-column: 8 / span 5; background: var(--panel); border: 1px solid var(--line-strong); border-radius: 4px; padding: 28px 28px 22px; }
+.live-title { display: flex; align-items: center; gap: 10px; font-size: 13px; line-height: 20px; font-weight: 500; color: var(--muted); margin-bottom: 14px; }
+.pulse { position: relative; flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--green); }
+.live.is-off .pulse { background: var(--muted); }
+.live .facts > div { grid-template-columns: minmax(110px, 10.5em) minmax(0, 1fr); padding: 12px 0; }
+.live .facts dd { font-weight: 500; }
+.live .small { margin-top: 14px; }
+@media (max-width: 1100px) { .live { grid-column: 7 / span 6; } }
+@media (max-width: 900px) {
+  .hosting .hero-text, .live { grid-column: 1 / -1; }
+  .hosting.hero { align-items: start; }
+}
+@media (max-width: 520px) {
+  .live { padding: 20px 16px 16px; }
+  .live .facts > div, .rules .facts > div { grid-template-columns: 1fr; }
+}
+
+/* the system diagram and its steps */
+.run { row-gap: 32px; align-items: start; }
+.run .project-text > p:first-child { margin-top: 0; }
+.sys-box { position: relative; }
+.box-tag { position: absolute; left: 50%; top: 0; transform: translate(-50%, -50%); margin: 0; white-space: nowrap; background: var(--ground); border: 1px solid var(--ink); border-radius: 4px; padding: 2px 10px; font-size: 13px; line-height: 20px; font-weight: 600; }
+.flow .wire-dash.is-on { background: repeating-linear-gradient(to bottom, var(--green) 0 4px, transparent 4px 8px); box-shadow: none; }
+.hlink-back::before { content: ""; position: absolute; left: 0; top: -4px; border-right: 6px solid var(--ink); border-top: 4.5px solid transparent; border-bottom: 4.5px solid transparent; transition: border-right-color 300ms var(--ui); }
+.hlink-back.is-on::before { border-right-color: var(--green); }
+.sys .gap { height: var(--hp); }
+@media (max-width: 480px) { .box-tag { font-size: 12px; padding: 1px 8px; } }
+
+/* two-column sections: short text left, rows right */
+.pair { row-gap: 32px; align-items: start; }
+.pair-text { grid-column: 1 / span 5; }
+.pair-text p + p { margin-top: 16px; }
+.pair-text .actions { margin-top: 24px; }
+.pair-side { grid-column: 7 / span 6; }
+@media (max-width: 900px) { .pair-text, .pair-side { grid-column: 1 / -1; } }
+
+.rows { border-top: 1px solid var(--line-strong); }
+.rows li { display: grid; grid-template-columns: minmax(110px, 9.5em) minmax(0, 1fr); gap: 4px 24px; padding: 20px 0; border-bottom: 1px solid var(--line); }
+.rows b { font-weight: 500; font-size: 18px; font-stretch: 112%; }
+.rows span { max-width: 58ch; }
+@media (max-width: 520px) { .rows li { grid-template-columns: 1fr; padding: 16px 0; } }
+@media (min-width: 1100px) { .rows span, .pair-text p, .steps li { font-size: 17px; line-height: 28px; } }
+
+/* firewall rules */
+.rules { margin-top: 28px; }
+.rules .facts > div { grid-template-columns: minmax(96px, 8em) minmax(0, 1fr); }
+
+/* reachability test */
+.checks { background: var(--panel); border: 1px solid var(--line-strong); border-radius: 4px; padding: 28px; }
+.checks-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 24px; }
+.checks h3 { font-size: 20px; line-height: 28px; }
+.checks-when { font-size: 14px; line-height: 22px; color: var(--muted); }
+.checks .label { margin-top: 22px; }
+.checks ul { margin-top: 6px; border-top: 1px solid var(--line-strong); }
+.checks li { display: flex; align-items: center; justify-content: space-between; gap: 8px 16px; padding: 12px 0; border-bottom: 1px solid var(--line); }
+.verdict { display: inline-flex; align-items: center; gap: 8px; font-weight: 500; white-space: nowrap; color: var(--green); }
+.verdict svg { flex: none; width: 16px; height: 16px; }
+.verdict.bad { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
+.checks .small { margin-top: 16px; max-width: none; }
+@media (max-width: 520px) { .checks { padding: 20px 16px; } }
+
+@media (prefers-reduced-motion: no-preference) {
+  html.js .live:not(.is-off) .pulse::after { content: ""; position: absolute; inset: 0; border-radius: 50%; background: var(--green); animation: pulse 2.2s var(--ease) infinite; }
+  @keyframes pulse { 0% { transform: scale(1); opacity: .55; } 100% { transform: scale(3.4); opacity: 0; } }
+  html.js .checks li { transition: opacity 500ms var(--ease), transform 500ms var(--ease); }
+  html.js .checks li.wait { opacity: 0; transform: translateY(8px); }
+  @media (hover: hover) and (pointer: fine) {
+    html.js .rows li { transition: padding-left 200ms var(--ui), background-color 200ms var(--ui); }
+    html.js .rows li:hover { padding-left: 12px; background: rgba(18, 26, 21, .04); }
+  }
+}
+</style>
+<script>
+(function () {
+  var d = document.documentElement;
+  d.className = 'js pre';
+  setTimeout(function () { d.classList.remove('pre'); }, 1500);
+})();
+</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="nav">
+  <div class="wrap nav-row">
+    <a class="brand" href="index.html">Evan Saksa</a>
+    <nav class="nav-links" aria-label="Main">
+      <a class="opt" href="index.html#projects">Projects</a>
+      <a class="opt" href="#reach">Firewall test</a>
+      <a class="opt-2" href="resume.html">Resume</a>
+      <a class="btn btn-small" href="mailto:evansaksa@gmail.com">Email Evan</a>
+    </nav>
+  </div>
+</header>
+
+<main id="main">
+
+  <section class="hero hosting" id="top">
+    <div class="wrap grid">
+      <div class="hero-text">
+        <h1>How this site is hosted</h1>
+        <p class="lead">It runs in one container on my own Proxmox server. Visitors come in through a tunnel the container opens itself, updates ship from git, and the container cannot reach the rest of the network.</p>
+        <div class="actions">
+          <a class="btn" href="https://github.com/EvanSaksa/evansaksa.com">See the code on GitHub</a>
+          <a class="link" href="#run">See how it runs
+            <svg class="arr" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M3 8h9.5M8.5 4 12.5 8l-4 4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </a>
+        </div>
+      </div>
+      <aside class="live" id="live" data-r aria-label="Live figures from the server">
+        <p class="live-title"><i class="pulse"></i>Live from the server</p>
+        <dl class="facts">
+          <div><dt>Running commit</dt><dd class="js-commit">The newest commit on main</dd></div>
+          <div><dt>Went live</dt><dd class="js-deployed">Within about a minute of the push</dd></div>
+          <div><dt>Last checked GitHub</dt><dd class="js-checked">Every minute</dd></div>
+          <div><dt>Firewall test</dt><dd class="js-test-sum">5 of 5 private targets blocked on 5 Dec 2026</dd></div>
+          <div><dt>AI calls left today</dt><dd class="js-ai">Up to 200 a day</dd></div>
+        </dl>
+        <p class="small" id="live-note">These figures are read from the server when the page loads and refresh on their own.</p>
+      </aside>
+    </div>
+  </section>
+
+  <section class="sec" id="run">
+    <div class="wrap">
+      <h2 data-r>How a visit and an update travel</h2>
+      <div class="grid zip run" data-r>
+        <div class="project-text">
+          <p>Two things arrive from outside: visitors and new versions of the site. Neither needs a port opened on the server.</p>
+          <ol class="steps">
+            <li data-s="1">A visitor opens evansaksa.com. The name points at Cloudflare, which handles HTTPS. The server's own address is never published.</li>
+            <li data-s="2">Cloudflare hands the request to a tunnel that the container opened from the inside. The site needs no open port.</li>
+            <li data-s="3">The web service answers. It runs as a user that cannot log in, inside a systemd sandbox, and can write to one log folder.</li>
+            <li data-s="4">If the visitor uses the AI note box, the service calls the model over HTTPS. The key stays on the server, and per-visitor and daily limits cap the cost.</li>
+            <li data-s="5">The container cannot open a connection to anything on the private network. A test re-checks that every 15 minutes.</li>
+            <li data-s="6">To ship a change, I push a commit to the public repo on GitHub.</li>
+            <li data-s="7">Once a minute the updater asks GitHub for new commits. It pulls, installs and restarts the service on its own. The first test went from push to live in 42 seconds.</li>
+          </ol>
+        </div>
+        <div class="project-side project-stick">
+          <div class="flow sys" role="img" aria-label="Diagram of how the site runs. A visitor's browser connects over HTTPS to Cloudflare, which passes the request through a Cloudflare Tunnel to a tunnel client inside an isolated container. The tunnel client hands it to the web service, which can call an outside AI service over HTTPS. Separately, my PC pushes commits to GitHub, and an updater inside the container asks GitHub for new commits every minute and restarts the web service. A firewall test inside the container confirms that connections to the private network are blocked by the host firewall.">
+            <div class="flow-grid">
+              <div class="node" data-s="1"><b>Visitor's browser</b><span>Opens evansaksa.com</span></div>
+              <div class="node" data-s="6"><b>My PC</b><span>Commits a change</span></div>
+            </div>
+            <div class="flow-grid flow-wires flow-tall">
+              <div class="wire" data-s="1"><i></i><em class="quiet">HTTPS</em></div>
+              <div class="wire" data-s="6"><i></i><em class="quiet">git push</em></div>
+            </div>
+            <div class="flow-grid">
+              <div class="node node-out" data-s="1 2"><b>Cloudflare</b><span>DNS and HTTPS for the site</span></div>
+              <div class="node node-out" data-s="6 7"><b>GitHub</b><span>Public repo, main branch</span></div>
+            </div>
+            <div class="flow-grid flow-wires flow-tall">
+              <div class="wire" data-s="2"><i></i><em>Cloudflare Tunnel</em></div>
+              <div class="wire" data-s="7"><i></i><em class="quiet">Asked every minute</em></div>
+            </div>
+            <div class="flow-host sys-box">
+              <p class="box-tag">Isolated container</p>
+              <div class="flow-grid flow-wires flow-tall">
+                <div class="wire" data-s="2"></div>
+                <div class="wire" data-s="7"></div>
+              </div>
+              <div class="flow-grid">
+                <div class="node" data-s="2 3"><b>Tunnel client</b><span>Dials out. No listening port</span></div>
+                <div class="wire" data-s="7"><i></i></div>
+              </div>
+              <div class="flow-grid flow-wires">
+                <div class="wire" data-s="3"><i></i></div>
+                <div class="wire" data-s="7"></div>
+              </div>
+              <div class="flow-grid">
+                <div class="node" data-s="3 4 7"><b>Web service</b><span>No-login user, sandboxed</span></div>
+                <div class="node" data-s="7"><b>Updater</b><span>Pulls, installs, restarts</span></div>
+                <div class="hlink hlink-back" data-s="7"></div>
+              </div>
+              <div class="flow-grid flow-wires">
+                <div class="wire" data-s="4"></div>
+                <div></div>
+              </div>
+              <div class="flow-grid">
+                <div class="wire" data-s="4"><i></i></div>
+                <div class="node" data-s="5"><b>Firewall test</b><span>Re-run every 15 minutes</span></div>
+              </div>
+              <div class="flow-grid flow-wires">
+                <div class="wire" data-s="4"></div>
+                <div class="wire wire-dash" data-s="5"></div>
+              </div>
+            </div>
+            <div class="flow-grid flow-wires flow-tall">
+              <div class="wire" data-s="4"><i></i><em class="quiet">HTTPS out</em></div>
+              <div class="wire wire-dash" data-s="5"><em>Blocked by firewall</em></div>
+            </div>
+            <div class="flow-grid">
+              <div class="node node-out" data-s="4"><b>AI service</b><span>Called only for the note box</span></div>
+              <div class="node node-out" data-s="5"><b>Private network</b><span>The server and every other machine</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec sec-alt" id="reach">
+    <div class="wrap">
+      <h2 data-r>What the container can reach</h2>
+      <div class="grid pair">
+        <div class="pair-text" data-r>
+          <p>If the web service were ever broken into, the next question is what could be reached from there. The answer should be the internet and nothing of mine.</p>
+          <p>The rules sit on the Proxmox host, on the container's virtual network card. They are outside the container, so nothing inside it can change them.</p>
+          <div class="rules">
+            <p class="label">The firewall rules</p>
+            <dl class="facts" data-rs>
+              <div><dt>In, allowed</dt><dd>SSH from one PC on the private network</dd></div>
+              <div><dt>In, dropped</dt><dd>Everything else</dd></div>
+              <div><dt>Out, dropped</dt><dd>Every private address range, link-local addresses, multicast and all IPv6</dd></div>
+              <div><dt>Out, allowed</dt><dd>The rest, which is the public internet</dd></div>
+            </dl>
+          </div>
+          <div class="actions">
+            <a class="link" href="https://github.com/EvanSaksa/evansaksa.com/blob/main/deploy/firewall-300.fw">Read the rule file
+              <svg class="arr" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M3 8h9.5M8.5 4 12.5 8l-4 4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </a>
+          </div>
+        </div>
+        <div class="pair-side" data-r style="--i:1">
+          <div class="checks">
+            <div class="checks-head">
+              <h3>Reachability test</h3>
+              <p class="checks-when js-test-when">Result from 5 Dec 2026</p>
+            </div>
+            <p class="label">Private network: should be blocked</p>
+            <ul id="test-private">
+              <li><span>Server management page</span><span class="verdict"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5 6.5 12 13 4.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>Blocked</span></li>
+              <li><span>Server SSH</span><span class="verdict"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5 6.5 12 13 4.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>Blocked</span></li>
+              <li><span>Router admin page</span><span class="verdict"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5 6.5 12 13 4.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>Blocked</span></li>
+              <li><span>A web app in another container</span><span class="verdict"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5 6.5 12 13 4.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>Blocked</span></li>
+              <li><span>A database in another VM</span><span class="verdict"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5 6.5 12 13 4.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>Blocked</span></li>
+            </ul>
+            <p class="label">Internet: should be reachable</p>
+            <ul id="test-internet">
+              <li><span>Cloudflare</span><span class="verdict"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5 6.5 12 13 4.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>Reachable</span></li>
+              <li><span>GitHub</span><span class="verdict"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5 6.5 12 13 4.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>Reachable</span></li>
+              <li><span>AI service</span><span class="verdict"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5 6.5 12 13 4.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>Reachable</span></li>
+            </ul>
+            <p class="small">The test runs every 15 minutes as the same user as the web service. Each private target is a service that answers from other machines on the network. Addresses are left off this page on purpose.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec" id="controls">
+    <div class="wrap">
+      <h2 data-r>The other controls</h2>
+      <div class="grid pair">
+        <div class="pair-text" data-r>
+          <p>The settings on the container and the service. Each one is a file in the repo, so the claim can be checked against the code.</p>
+          <div class="actions">
+            <a class="link" href="https://github.com/EvanSaksa/evansaksa.com/tree/main/deploy">Open the deploy folder
+              <svg class="arr" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M3 8h9.5M8.5 4 12.5 8l-4 4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </a>
+          </div>
+        </div>
+        <ul class="rows pair-side" data-rs>
+          <li><b>Logins</b><span>SSH keys only, no passwords, and the firewall accepts SSH from one PC.</span></li>
+          <li><b>Open ports</b><span>None for the site. The web service listens on localhost only, and the tunnel dials out.</span></li>
+          <li><b>Sandbox</b><span>The web service runs as a user with no shell. systemd gives it a read-only system, removes every capability and limits its system calls. It scores 2.1 on systemd's 0 to 10 exposure scale, where lower is tighter.</span></li>
+          <li><b>Secrets</b><span>The API key sits in one file that only root and the service can read. It is not in git and is never sent to the browser. The tunnel's token was entered on the server and is not in the repo.</span></li>
+          <li><b>Patching</b><span>Security updates install on their own every day.</span></li>
+          <li><b>Browser rules</b><span>A content security policy that only allows this site's own files, HTTPS enforced with HSTS, no framing by other sites and no content-type sniffing.</span></li>
+          <li><b>AI spending</b><span>Notes are capped at 300 characters. Each visitor gets 4 a minute and 25 a day, the whole site 200 a day, and any failure falls back to the engine's own numbers.</span></li>
+          <li><b>Logs</b><span>AI requests are logged with a hash of the visitor's address, never the address itself, and the text of the note is not stored.</span></li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec sec-alt" id="limits">
+    <div class="wrap">
+      <h2 data-r>Limits</h2>
+      <div class="grid pair">
+        <div class="pair-text" data-r>
+          <p>What this setup does not cover.</p>
+        </div>
+        <ul class="rows pair-side" data-rs>
+          <li><b>One server</b><span>One machine on one internet line. If either goes down, the site is down. There is no second site.</span></li>
+          <li><b>No alerts yet</b><span>Nothing tells me if the service stops. I would find out by looking.</span></li>
+          <li><b>No rollback</b><span>A broken commit can take the site down until I push a fix. The updater retries, but it does not restore the last good version.</span></li>
+          <li><b>Trust in GitHub</b><span>The updater runs as root inside the container, so anyone who could push to the repo could run code there. The firewall keeps that inside the container, and the GitHub account is the thing to protect.</span></li>
+          <li><b>Cloudflare</b><span>Cloudflare ends the HTTPS connection, so it can read the traffic. That is acceptable for a public site with no logins.</span></li>
+          <li><b>The test</b><span>It shows that connections from one user to five known services fail. It is a regular check on the firewall rules, not a penetration test.</span></li>
+          <li><b>Backups</b><span>The container is not backed up. One script in the repo builds it, so the plan is to rebuild. I have not yet timed a full rebuild.</span></li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec close" id="files">
+    <div class="wrap grid close-body">
+      <div class="close-text">
+        <h2 data-r>Read the files</h2>
+        <p class="lead" data-r>Everything on this page is in the public repo.</p>
+        <div class="actions" data-r>
+          <a class="btn" href="https://github.com/EvanSaksa/evansaksa.com">Open the repo</a>
+          <a class="link" href="index.html">Back to the home page
+            <svg class="arr" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M3 8h9.5M8.5 4 12.5 8l-4 4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </a>
+        </div>
+      </div>
+      <ul class="reach" data-rs>
+        <li><span>Firewall rules</span><a class="plain" href="https://github.com/EvanSaksa/evansaksa.com/blob/main/deploy/firewall-300.fw">deploy/firewall-300.fw</a></li>
+        <li><span>Sandbox</span><a class="plain" href="https://github.com/EvanSaksa/evansaksa.com/blob/main/deploy/portfolio.service">deploy/portfolio.service</a></li>
+        <li><span>Updater</span><a class="plain" href="https://github.com/EvanSaksa/evansaksa.com/blob/main/deploy/update.sh">deploy/update.sh</a></li>
+        <li><span>Firewall test</span><a class="plain" href="https://github.com/EvanSaksa/evansaksa.com/blob/main/deploy/selftest.py">deploy/selftest.py</a></li>
+        <li><span>Web service</span><a class="plain" href="https://github.com/EvanSaksa/evansaksa.com/blob/main/server/app.py">server/app.py</a></li>
+      </ul>
+    </div>
+    <footer class="foot">
+      <div class="wrap">
+        <p>Evan Saksa, 2026. The projects on this site are personal work. They are not affiliated with or endorsed by Trader Joe's.</p>
+      </div>
+    </footer>
+  </section>
+
+</main>
+
+<script src="site.js"></script>
+<script>
+/* Live figures: read from the server, then kept ticking in the page. */
+(function () {
+  'use strict';
+  var REPO = 'https://github.com/EvanSaksa/evansaksa.com';
+  var data = null, skew = 0, shownCommit = null, shownTest = null;
+  var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  function all(sel, fn) { Array.prototype.forEach.call(document.querySelectorAll(sel), fn); }
+  function set(sel, text) { all(sel, function (el) { if (el.textContent !== text) el.textContent = text; }); }
+  function ago(iso) {
+    var s = Math.max(0, Math.round((Date.now() + skew - Date.parse(iso)) / 1000));
+    function p(n, w) { return n + ' ' + w + (n === 1 ? '' : 's') + ' ago'; }
+    if (s < 90) return p(s, 'second');
+    var m = Math.round(s / 60);
+    if (m < 90) return p(m, 'minute');
+    var h = Math.round(m / 60);
+    if (h < 36) return p(h, 'hour');
+    return p(Math.round(h / 24), 'day');
+  }
+
+  function icon(ok) {
+    var ns = 'http://www.w3.org/2000/svg';
+    var svg = document.createElementNS(ns, 'svg');
+    svg.setAttribute('viewBox', '0 0 16 16');
+    svg.setAttribute('aria-hidden', 'true');
+    var path = document.createElementNS(ns, 'path');
+    path.setAttribute('d', ok ? 'M3 8.5 6.5 12 13 4.5' : 'M8 3v6.5M8 12.6v.4');
+    path.setAttribute('fill', 'none');
+    path.setAttribute('stroke', 'currentColor');
+    path.setAttribute('stroke-width', '1.8');
+    path.setAttribute('stroke-linecap', 'round');
+    path.setAttribute('stroke-linejoin', 'round');
+    svg.appendChild(path);
+    return svg;
+  }
+  function verdict(r) {
+    if (r.kind === 'private') {
+      return r.outcome === 'no_answer' ? [true, 'Blocked'] : [false, 'Reachable, not expected'];
+    }
+    return r.outcome === 'connected' ? [true, 'Reachable'] : [false, 'No answer, not expected'];
+  }
+  function fillList(id, rows) {
+    var ul = document.getElementById(id);
+    if (!ul) return;
+    ul.textContent = '';
+    rows.forEach(function (r, i) {
+      var v = verdict(r);
+      var li = document.createElement('li');
+      var name = document.createElement('span');
+      name.textContent = r.label;
+      var out = document.createElement('span');
+      out.className = 'verdict' + (v[0] ? '' : ' bad');
+      out.appendChild(icon(v[0]));
+      out.appendChild(document.createTextNode(v[1]));
+      li.appendChild(name);
+      li.appendChild(out);
+      if (!reduce) { li.className = 'wait'; li.style.transitionDelay = (i * 90) + 'ms'; }
+      ul.appendChild(li);
+    });
+    if (!reduce) requestAnimationFrame(function () { requestAnimationFrame(function () {
+      Array.prototype.forEach.call(ul.children, function (li) { li.classList.remove('wait'); });
+    }); });
+  }
+
+  function paintTest() {
+    var t = data.selftest;
+    if (!t || !t.results || !t.results.length) return;
+    if (shownTest === t.at) return;
+    shownTest = t.at;
+    fillList('test-private', t.results.filter(function (r) { return r.kind === 'private'; }));
+    fillList('test-internet', t.results.filter(function (r) { return r.kind !== 'private'; }));
+  }
+  function testSummary() {
+    var priv = data.selftest.results.filter(function (r) { return r.kind === 'private'; });
+    var blocked = priv.filter(function (r) { return r.outcome === 'no_answer'; }).length;
+    return blocked + ' of ' + priv.length + ' private targets blocked';
+  }
+
+  function paintCommit() {
+    if (shownCommit === data.commit) return;
+    shownCommit = data.commit;
+    all('.js-commit', function (el) {
+      el.textContent = '';
+      if (!data.commit || data.commit === 'local') { el.textContent = 'A local copy, not from git'; return; }
+      var a = document.createElement('a');
+      a.className = 'plain';
+      a.href = REPO + '/commit/' + encodeURIComponent(data.commit);
+      a.textContent = data.commit;
+      el.appendChild(a);
+    });
+  }
+
+  function paint() {
+    if (!data) return;
+    paintCommit();
+    if (data.deployed_at) set('.js-deployed', ago(data.deployed_at));
+    if (data.checked_at) set('.js-checked', ago(data.checked_at));
+    if (data.selftest && data.selftest.results && data.selftest.results.length) {
+      paintTest();
+      set('.js-test-sum', testSummary() + ', ' + ago(data.selftest.at));
+      set('.js-test-when', 'Last run ' + ago(data.selftest.at));
+    }
+    if (data.ai) set('.js-ai', data.ai.live ? data.ai.remaining_today + ' of ' + data.ai.daily_cap : 'The note box is switched off');
+  }
+
+  function load() {
+    fetch('/api/host', { cache: 'no-store' })
+      .then(function (r) { return r.ok ? r.json() : Promise.reject(); })
+      .then(function (d) {
+        data = d;
+        if (d.now) skew = Date.parse(d.now) - Date.now();
+        document.getElementById('live').classList.remove('is-off');
+        paint();
+      })
+      .catch(function () {
+        if (data) return;
+        document.getElementById('live').classList.add('is-off');
+        document.getElementById('live-note').textContent = 'Live figures show when this page is served from my server. The values above describe the setup.';
+        document.querySelector('.live-title').lastChild.textContent = 'How it is set up';
+      });
+  }
+  load();
+  setInterval(paint, 1000);
+  setInterval(load, 30000);
+})();
+</script>
+</body>
+</html>

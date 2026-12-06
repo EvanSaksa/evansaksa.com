@@ -1,6 +1,7 @@
 # Secrets and runtime files: never in git
 server/.env
 server/logs/
+server/commit.txt
 
 # Python leftovers
 __pycache__/

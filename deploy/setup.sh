@@ -50,10 +50,13 @@ chown -R portfolio:portfolio $APP/server/logs
 chown root:portfolio $APP
 chmod 750 $APP
 
-install -m 644 $SRC/deploy/portfolio.service $SRC/deploy/portfolio-update.service $SRC/deploy/portfolio-update.timer /etc/systemd/system/
+install -m 644 $SRC/deploy/portfolio.service $SRC/deploy/portfolio-update.service $SRC/deploy/portfolio-update.timer \
+  $SRC/deploy/portfolio-selftest.service $SRC/deploy/portfolio-selftest.timer /etc/systemd/system/
 systemctl daemon-reload
 systemctl enable -q portfolio
 systemctl enable -q --now portfolio-update.timer
+# The reachability check needs its target list, which is placed by hand (see selftest-targets.example).
+[ -f $APP/selftest-targets.txt ] && systemctl enable -q --now portfolio-selftest.timer
 systemctl restart portfolio
 
 sleep 3

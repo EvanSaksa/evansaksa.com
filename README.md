@@ -41,6 +41,9 @@ The order writer can type a note the sales data cannot know, such as "the cider 
 - The firewall lets the container reach the internet and nothing on the private network (`deploy/firewall-300.fw`).
 - The web service runs as a user with no login, under a systemd sandbox, and can write to one log folder.
 - Once a minute the container checks this repo. A new commit on `main` is pulled and goes live on its own (`deploy/update.sh`).
+- Every 15 minutes a test tries to reach services on the private network from inside the container and records that it cannot (`deploy/selftest.py`).
+
+https://evansaksa.com/hosting.html shows all of this with live figures from the server: the commit that is running, when the repo was last checked and the latest test result.
 
 ## Run it locally
 

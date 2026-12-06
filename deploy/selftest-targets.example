@@ -1,0 +1,6 @@
+# Copy to /opt/portfolio/selftest-targets.txt on the container (owner root, group portfolio, mode 640)
+# and replace the addresses. The real file stays off git because it lists private addresses.
+# kind|label|host|port
+private|Server management page|192.0.2.10|8006
+private|Router admin page|192.0.2.1|80
+internet|GitHub|github.com|443

@@ -272,6 +272,31 @@ def status():
             "note_limit": NOTE_LIMIT, "commit": COMMIT}
 
 
+def _file_time(path):
+    try:
+        return datetime.fromtimestamp(path.stat().st_mtime, timezone.utc).isoformat(timespec="seconds")
+    except OSError:
+        return None
+
+
+@app.get("/api/host")
+def host():
+    """Live facts for the "how this site is hosted" page. Labels and times only, never addresses."""
+    test = None
+    try:
+        raw = json.loads((HERE / "logs" / "selftest.json").read_text(encoding="utf-8"))
+        test = {"at": str(raw["at"])[:32], "timeout_seconds": raw.get("timeout_seconds"),
+                "results": [{"kind": str(r["kind"])[:12], "label": str(r["label"])[:60], "outcome": str(r["outcome"])[:12]}
+                            for r in raw["results"][:20]]}
+    except (OSError, ValueError, KeyError, TypeError):
+        pass
+    return {"now": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+            "commit": COMMIT, "deployed_at": _file_time(HERE / "commit.txt"),
+            "checked_at": _file_time(HERE / "logs" / "checked"), "selftest": test,
+            "ai": {"live": bool(client) or MOCK, "remaining_today": limits.remaining(), "daily_cap": DAILY_CAP},
+            "limits": {"note_chars": NOTE_LIMIT, "per_minute": PER_MINUTE, "per_day": PER_DAY}}
+
+
 @app.post("/api/order-note")
 def order_note(body: NoteIn, request: Request):
     started = time.perf_counter()

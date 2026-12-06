@@ -7,6 +7,7 @@ main() {
   local app=/opt/portfolio live new
   cd $app/repo
   git fetch -q origin main
+  touch $app/server/logs/checked     # the hosting page shows when the repo was last checked
   new=$(git rev-parse origin/main)
   live=$(cat $app/.live 2>/dev/null || true)
   [ "$new" = "$live" ] && exit 0
