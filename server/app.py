@@ -24,6 +24,7 @@ import threading
 import time
 from datetime import date, datetime, timezone
 from pathlib import Path
+from urllib.parse import quote
 
 import anthropic
 from fastapi import FastAPI, Request
@@ -247,6 +248,23 @@ async def security_headers(request: Request, call_next):
     if proto == "http" or (proto and host.startswith("www.")):
         target = request.url.replace(scheme="https", netloc=host[4:] if host.startswith("www.") else host)
         return RedirectResponse(str(target), status_code=308)
+    # Clean addresses: /index.html is sent to /, /resume.html to /resume, and /resume is answered
+    # with resume.html. The checks keep a crafted path from redirecting to another site or
+    # reading a file outside the site folder.
+    path = request.url.path
+    if request.method in ("GET", "HEAD") and not path.startswith("/api/") and "\\" not in path:
+        clean = path[:-10] if path.endswith("/index.html") else path[:-5] if path.endswith(".html") else None
+        if clean is not None:
+            query = request.url.query
+            return RedirectResponse(quote("/" + clean.lstrip("/")) + ("?" + query if query else ""), status_code=301)
+        if not path.endswith("/") and "." not in path.rsplit("/", 1)[-1]:
+            page = SITE / (path.lstrip("/") + ".html")
+            try:
+                found = page.is_file() and page.resolve().is_relative_to(SITE.resolve())
+            except OSError:
+                found = False
+            if found:
+                request.scope["path"] = path + ".html"
     response = await call_next(request)
     if proto == "https":
         response.headers["Strict-Transport-Security"] = "max-age=15552000"
