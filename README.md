@@ -13,7 +13,7 @@ Everything about the store is simulated. No real sales, order or vendor data is 
 | `website/` | The site: plain HTML, CSS and JavaScript, no build step. |
 | `website/order-demo/` | The tablet demo, the "how it works" page, and the simulated data as CSV. |
 | `engine/` | The simulated store, the forecasting engine and the scoring run that produces `results.js`. |
-| `server/` | A small FastAPI service that serves the site and runs the AI note box. |
+| `server/` | A small FastAPI service that serves the site and runs the AI on the tablet. |
 | `deploy/` | How it runs on my server: service files, the update script and the firewall rules. |
 
 ## The engine in short
@@ -30,9 +30,15 @@ To rerun it (about three minutes, needs `numpy` and `scikit-learn`):
     cd engine
     python run.py
 
-## The AI note box
+`python run.py --weeks` rebuilds only the weeks the tablet shows, in about 30 seconds.
 
-The order writer can type a note the sales data cannot know, such as "the cider display comes down tomorrow". The server sends the note and the engine's numbers to a language model, which returns an adjusted order and a reason for each change. The API key stays on the server. Notes are length-limited and rate-limited, there is a daily cap, and any failure falls back to the engine's own numbers.
+## The AI on the tablet
+
+The tablet can show four different Fridays from the simulated year: a sell-out, a holiday weekend, a delivery stuck in the back, and an ordinary week.
+
+On any of them the order writer can ask a question about an item ("what if I order three cases?") or leave a note the sales data cannot know ("the cider display comes down tomorrow"). A language model (Claude) answers, but it is not handed the engine's numbers. The server gives it five lookups as tools: the whole order, the engine's full working for one item, an item's sales history, the run-out risk for any order size, and the calendar with the trucks. The model decides what to look up, the server runs each lookup, and the answer comes back with the list of lookups it made (`server/app.py`).
+
+The API key stays on the server. Questions and notes are length-limited and rate-limited, there is a daily cap, the server checks every order the model returns, and any failure falls back to the engine's own numbers.
 
 ## How it is hosted
 

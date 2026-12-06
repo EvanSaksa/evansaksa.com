@@ -79,6 +79,28 @@
   .sheet .v { font-size:18px; font-weight:700; color:#27303d; }
   .sheet ul { margin:0; padding-left:16px; } .sheet li { margin-bottom:2px; }
   .risk { height:7px; background:#e3e7ec; border-radius:4px; margin-top:5px; overflow:hidden; } .risk i { display:block; height:100%; background:#e08a00; }
+  .sheet { max-height:92%; overflow-y:auto; }
+  .sheet .more2 { display:grid; grid-template-columns:1fr 1.25fr; gap:18px; margin-top:10px; padding-top:9px; border-top:1px solid #e3e7ec; align-items:start; }
+  .bars { display:flex; align-items:flex-end; gap:2px; height:54px; margin-top:6px; border-bottom:1px solid #aab1bc; }
+  .bars i { flex:1; background:#6f8fc9; border-radius:2px 2px 0 0; min-height:2px; }
+  .bars i.out { background:#e08a00; } .bars i.closed { background:#c9ced6; }
+  .bars i:hover { filter:brightness(.82); }
+  .legend { color:#6a7382; font-size:10.5px; margin-top:4px; line-height:1.35; }
+  .legend b { display:inline-block; width:8px; height:8px; border-radius:2px; margin:0 4px 0 0; vertical-align:baseline; }
+  .askbox .line { display:flex; gap:6px; margin-top:5px; }
+  .askbox input { flex:1; min-width:0; font:inherit; padding:6px 8px; border:1.5px solid #8f7fd0; border-radius:3px; background:#fff; color:#27303d; }
+  .askbox input:focus { outline:2px solid #4a1fa8; outline-offset:0; }
+  .askbox .go { background:#4a1fa8; border-color:#4a1fa8; color:#fff; letter-spacing:.05em; }
+  .askbox .go:disabled, .askbox input:disabled { opacity:.55; cursor:default; }
+  .askbox .chips { margin-top:5px; display:flex; flex-wrap:wrap; gap:5px; }
+  .askbox .chip { border:1px solid #b9aee6; background:#fff; color:#3b2a86; border-radius:11px; padding:2px 9px; font:inherit; font-size:10.5px; cursor:pointer; }
+  .askbox .answer { margin-top:7px; line-height:1.45; color:#27303d; }
+  .askbox .answer .asked { color:#6a7382; font-style:italic; }
+  .looks { margin-top:6px; font-size:11px; color:#3a4350; }
+  .looks summary { cursor:pointer; color:#4a1fa8; font-weight:700; }
+  .looks ul { margin:3px 0 0; padding-left:16px; } .looks li { margin-bottom:1px; }
+  .looks li span { color:#6a7382; }
+  .aimeta { color:#6a7382; font-size:10.5px; margin-top:3px; }
   .navbar { background:#17181a; height:26px; display:flex; justify-content:flex-end; gap:34px; align-items:center; padding-right:56px; color:#d9dbde; font-size:11px; }
 
   /* ---------- side panel ---------- */
@@ -97,6 +119,13 @@
   .res .bar { position:absolute; left:0; top:0; bottom:0; border-radius:0 4px 4px 0; }
   .res .num { font-weight:700; text-align:right; font-variant-numeric:tabular-nums; }
   .small { font-size:13.5px; color:var(--muted); }
+  .weeks { display:flex; flex-wrap:wrap; gap:8px; margin:0 0 6px; }
+  .weeks button { font:inherit; font-size:14px; font-weight:600; text-align:left; border:1.5px solid var(--line); background:#fff; color:var(--ink); border-radius:6px; padding:7px 13px; cursor:pointer; line-height:1.25; }
+  .weeks button small { display:block; color:var(--muted); font-size:12px; font-weight:400; }
+  .weeks button:hover { border-color:#8f7fd0; }
+  .weeks button[aria-pressed="true"] { border-color:#4a1fa8; box-shadow:inset 0 0 0 1px #4a1fa8; background:#f1edfb; }
+  .weekline { font-size:14.5px; color:#333b49; margin:0 0 14px; min-height:1.5em; }
+  .weekline b { color:var(--ink); }
   .more { display:inline-block; margin-top:14px; background:#27303d; color:#fff; text-decoration:none; padding:10px 16px; border-radius:4px; font-weight:600; }
   .more:hover { background:#3a4558; }
 </style>
@@ -106,10 +135,12 @@
 
   <section class="tablet-wrap" aria-label="Tablet demo">
     <p class="note" role="note"><strong>&#9888; Disclaimer</strong>Every number on this screen is made up. The layout is modelled on the ordering screen I use as a crew member, with identifying details blurred. Product names and shelf prices are public. This is a personal project and is not affiliated with or endorsed by Trader Joe's.</p>
+    <div class="weeks" id="weeks" role="group" aria-label="Pick a week from the simulated year"></div>
+    <p class="weekline" id="weekline"></p>
     <div class="tablet">
       <span class="side-btn"></span><span class="cam"></span>
       <div class="screen">
-        <div class="statusbar"><span>9:02 PM</span><span>93%</span></div>
+        <div class="statusbar"><span id="clock">9:02 PM</span><span>93%</span></div>
         <div class="topbar">
           <div class="back">&larr; Return to Order<br>&nbsp;&nbsp;&nbsp;&nbsp;List</div>
           <div><span class="dot"></span><button class="btn">Order<br>History</button></div>
@@ -121,7 +152,7 @@
           <div><b>Sweep Date:</b> Saturday 5:30 AM</div>
           <div><b>Vendor Name:</b> <span class="redact">[00000] DISTRIBUTOR NAME</span></div>
           <div><b>Section Leader:</b> <span class="redact">Crew Member</span></div>
-          <div><b>Delivery Date:</b> Tuesday</div>
+          <div><b>Delivery Date:</b> <span id="lands">Tuesday</span></div>
           <div><b>Order Name:</b> BEER</div>
           <div><b>Department(s):</b> BEER</div>
         </div>
@@ -157,14 +188,17 @@
     <div class="eyebrow">Concept demo</div>
     <h1>A suggested order you have a reason to read</h1>
     <p class="lead">I write the beer and spirits order at my store. The screen already suggests a quantity for every item, but a bare number gives a writer nothing to judge it by. This demo keeps the screen the same and changes what sits behind the AOQ column.</p>
-    <div class="try"><b>Try it.</b> The AOQ column is the engine's real output for one Friday in a simulated store. Tap any item to see why it got its number. Then give the AI a note, the way a writer would, and watch it change the order and explain itself. Tap <b>Populate Order</b> to accept the suggestions, then change any you disagree with.</div>
+    <div class="try"><b>Try it.</b> Pick a week above the tablet. The AOQ column is the engine's real output for that Friday in a simulated store. Tap any item to see why it got its number and how it has sold, then ask the AI about it. Or give the AI a note, the way a writer would, and watch it change the order and explain itself. Tap <b>Populate Order</b> to accept the suggestions, then change any you disagree with.</div>
 
     <h2>The pain, and what the engine does about it</h2>
     <div class="pair"><div class="pain">An empty shelf looks like "nobody wanted it".</div><div class="fix">The engine spots a sell-out from how long an item has gone quiet and how much should have been left, and doesn't learn the wrong lesson from it.</div></div>
     <div class="pair"><div class="pain">Nobody counts stock or enters backstock.</div><div class="fix">On-hand is worked out from confirmed deliveries minus sales, and corrected every time an item sells out. No extra work for the crew.</div></div>
     <div class="pair"><div class="pain">Friday's order is written before the weekend happens.</div><div class="fix">A model trained on the store's own sales forecasts each day until the next truck, including holidays, weather and game days.</div></div>
     <div class="pair"><div class="pain">Hundreds of items, and only a few need a person.</div><div class="fix">Routine items are filled in. The handful that need judgment are flagged with an orange dot.</div></div>
-    <div class="pair"><div class="pain">It has to be cheap across every store.</div><div class="fix" id="cheap">The model is small. It trains on an ordinary PC and needs no paid AI service to run.</div></div>
+    <div class="pair"><div class="pain">It has to be cheap across every store.</div><div class="fix" id="cheap">The forecast is a small model that trains on an ordinary PC. The AI model is only called when a writer leaves a note or asks a question.</div></div>
+
+    <h2>Where the AI comes in</h2>
+    <p>The numbers come from the forecasting engine. The AI model, Claude, is not handed them. It gets tools that look them up: an item's sales history, the run-out risk for any order size, the calendar and the trucks. It decides what to look up, and every answer lists what it checked. If the AI is unavailable the tablet falls back to the engine's numbers.</p>
 
     <h2>Results</h2>
     <div id="results"></div>
@@ -176,16 +210,69 @@
 <script>
 // Every figure comes from results.js, which engine/run.py writes from the simulated store.
 const R = window.RESULTS;
-const ITEMS = [];
-for (const r of (R ? R.tablet.rows : [])) {
-  if (!ITEMS.length || ITEMS[ITEMS.length - 1].cat !== r.cat) ITEMS.push({ cat: r.cat, header: true });
-  ITEMS.push(r);
-}
+const WEEKS = R ? (R.weeks || [Object.assign({ id:"", label:"This week", blurb:"" }, R.tablet)]) : [];
+let week = null, ITEMS = [], items = [], aiLive = false;
 const pct = n => n < 1 ? "under 1%" : n > 99 ? "over 99%" : n + "%";
 const suggested = i => i.ai ? i.ai.cases : i.aoq;
+const noon = iso => new Date(iso + "T12:00:00");
+const shortDate = d => d.toLocaleDateString("en-US", { weekday:"short", month:"short", day:"numeric" });
 
 const rows = document.getElementById("rows"), sheet = document.getElementById("sheet");
-const items = ITEMS.filter(i => !i.header);
+
+// The week picker: each week is one Friday from the simulated year, with the engine's order for it.
+function setWeek(w) {
+  week = w; ITEMS = [];
+  for (const r of w.rows) {
+    if (!ITEMS.length || ITEMS[ITEMS.length - 1].cat !== r.cat) ITEMS.push({ cat: r.cat, header: true });
+    ITEMS.push(Object.assign({}, r));
+  }
+  items = ITEMS.filter(i => !i.header);
+  document.querySelectorAll("#weeks button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.id === w.id)));
+  const line = document.getElementById("weekline"); line.textContent = "";
+  const b = document.createElement("b"); b.textContent = "Friday " + noon(w.date).toLocaleDateString("en-US", { month:"long", day:"numeric" }) + ". ";
+  line.append(b, w.blurb || "");
+  document.getElementById("clock").textContent = shortDate(noon(w.date)) + "  9:02 PM";
+  document.getElementById("lands").textContent = w.rows[0].lands || "Tuesday";
+  sheet.classList.remove("open");
+  render();
+  document.dispatchEvent(new Event("weekchange"));
+}
+(function () {
+  const box = document.getElementById("weeks");
+  if (WEEKS.length < 2) { box.remove(); return; }
+  for (const w of WEEKS) {
+    const b = document.createElement("button"); b.type = "button"; b.dataset.id = w.id;
+    const small = document.createElement("small"); small.textContent = shortDate(noon(w.date));
+    b.append(w.label, small); b.onclick = () => { if (week !== w) setWeek(w); };
+    box.append(b);
+  }
+})();
+
+// The lookups the AI made for an answer, as a list the visitor can open.
+function lookList(lookups) {
+  const d = document.createElement("details"); d.className = "looks"; d.open = true;
+  const s = document.createElement("summary"); s.textContent = `What the AI looked up (${lookups.length})`;
+  const ul = document.createElement("ul");
+  for (const l of lookups) {
+    const li = document.createElement("li"), span = document.createElement("span");
+    span.textContent = " \u2192 " + l.result; li.append(l.label, span); ul.append(li);
+  }
+  d.append(s, ul); return d;
+}
+const aiFacts = d => `${d.model}, ${d.seconds} seconds, ${d.lookups.length} ${d.lookups.length === 1 ? "lookup" : "lookups"}.`;
+
+// Four weeks of one item's sales, one bar a day. Orange marks days the engine judged the shelf empty for an hour or more.
+function bars(it) {
+  const h = it.history; if (!h) return "";
+  const top = Math.max(1, ...h.units), start = noon(h.from);
+  return h.units.map((u, k) => {
+    const d = new Date(start); d.setDate(d.getDate() + k);
+    const out = h.out_hours[k], cls = out < 0 ? "closed" : out >= 1 ? "out" : "";
+    const tip = shortDate(d) + ": " + (out < 0 ? "store closed" : (u / it.pu).toFixed(1) + " cases sold") +
+      (out >= 1 ? `, shelf judged empty for ${out} hours` : "") + (h.delivered[k] ? `, ${h.delivered[k]} delivered` : "");
+    return `<i class="${cls}" style="height:${out < 0 ? 100 : Math.max(3, Math.round(100 * u / top))}%" title="${tip}"></i>`;
+  }).join("");
+}
 
 function render() {
   rows.innerHTML = "";
@@ -210,6 +297,7 @@ function render() {
 
 function openSheet(it) {
   document.querySelectorAll("tr.item").forEach(r => r.classList.toggle("sel", r.dataset.sku === it.sku));
+  sheet.dataset.sku = it.sku;
   sheet.innerHTML = `<button class="close" aria-label="Close">&times;</button>
     <h3>${it.name}${it.flag ? ": " + it.flag : ""}</h3>
     <div class="grid">
@@ -217,7 +305,15 @@ function openSheet(it) {
       <div><div class="k">On hand (estimate)</div><div class="v">${it.onHand.toFixed(1)} cases</div></div>
       <div><div class="k">Chance it runs out if you order 0</div><div class="v">${pct(it.risk)}</div><div class="risk"><i style="width:${it.risk}%"></i></div></div>
       <div><div class="k">Why</div><div class="aibox" hidden></div><ul>${it.why.map(w => `<li>${w}</li>`).join("")}</ul></div>
+    </div>
+    <div class="more2">
+      <div><div class="k">Sales, last 28 days</div><div class="bars">${bars(it)}</div>
+        <div class="legend"><b style="background:#6f8fc9"></b>cases sold each day &nbsp; <b style="background:#e08a00"></b>shelf judged empty for an hour or more. Hover a bar for the day.</div></div>
+      <div class="askbox"><div class="k">Ask the AI about this item</div>
+        <div class="line"><input class="q" maxlength="300" autocomplete="off" aria-label="Question for the AI" placeholder="Ask a question about this item"><button class="btn go" type="button">ASK</button></div>
+        <div class="chips"></div><div class="answer" aria-live="polite"></div></div>
     </div>`;
+  askBox(it);
   if (it.ai && it.ai.reason) {
     const box = sheet.querySelector(".aibox"); box.hidden = false;
     const b = document.createElement("b"); b.textContent = it.ai.changed ? `AI changed this from ${it.aoq} to ${it.ai.cases}: ` : "AI: ";
@@ -225,6 +321,47 @@ function openSheet(it) {
   }
   sheet.classList.add("open");
   sheet.querySelector(".close").onclick = () => { sheet.classList.remove("open"); document.querySelectorAll("tr.sel").forEach(r => r.classList.remove("sel")); };
+}
+
+// Ask the AI about one item. The server lets the model look up what it needs, then returns the answer
+// and the list of lookups it made.
+function askBox(it) {
+  const box = sheet.querySelector(".askbox"), q = box.querySelector(".q"), go = box.querySelector(".go"), out = box.querySelector(".answer"), chips = box.querySelector(".chips");
+  const more = suggested(it) + 2;
+  const ideas = ["Why this number?", `What if I order ${more} cases?`, "How has it sold lately?"];
+  if (it.flag === "Probably sold out") ideas.push("Is it really sold out?");
+  if (it.flag === "Check the back") ideas.push("Should I order more?");
+  function show(qa) {
+    out.textContent = "";
+    const asked = document.createElement("div"); asked.className = "asked"; asked.textContent = qa.q;
+    const text = document.createElement("div"); text.textContent = qa.d.ai ? qa.d.answer : (qa.d.message || "No answer came back.");
+    out.append(asked, text);
+    if (qa.d.ai) {
+      if (qa.d.lookups.length) out.append(lookList(qa.d.lookups));
+      const meta = document.createElement("div"); meta.className = "aimeta"; meta.textContent = "Answered by " + aiFacts(qa.d);
+      out.append(meta);
+    }
+  }
+  async function send(text) {
+    text = text.trim(); if (!text || go.disabled) return;
+    go.disabled = true; q.disabled = true; out.textContent = "The AI is looking things up\u2026";
+    const asked = week;
+    let d;
+    try {
+      const r = await fetch("/api/ask", { method:"POST", headers:{ "Content-Type":"application/json" }, body:JSON.stringify({ week:week.id, sku:it.sku, question:text }) });
+      d = await r.json();
+    } catch (e) { d = { ai:false, message:"Could not reach the server." }; }
+    if (asked !== week) return;
+    it.qa = { q:text, d };
+    if (sheet.classList.contains("open") && sheet.dataset.sku === it.sku) { go.disabled = false; q.disabled = false; q.value = ""; show(it.qa); }
+  }
+  for (const t of ideas) {
+    const b = document.createElement("button"); b.className = "chip"; b.type = "button"; b.textContent = t;
+    b.onclick = () => send(t); chips.append(b);
+  }
+  go.onclick = () => send(q.value); q.addEventListener("keydown", e => { if (e.key === "Enter") send(q.value); });
+  if (!aiLive) { q.disabled = true; go.disabled = true; chips.hidden = true; out.textContent = "The live AI is switched off right now."; }
+  else if (it.qa) show(it.qa);
 }
 
 rows.addEventListener("click", e => {
@@ -238,7 +375,6 @@ rows.addEventListener("change", e => {
   it.order = n || undefined; render();
 });
 document.getElementById("populate").onclick = () => { items.forEach(i => { if (!i.locked) i.order = suggested(i) || undefined; }); render(); };
-render();
 
 // The AI note box: a note goes to the server, the server asks the AI model, and the decision comes back.
 (function () {
@@ -249,7 +385,9 @@ render();
     b.onclick = () => { if (!note.disabled) { note.value = t; note.focus(); } };
     chips.append(b);
   });
-  function reset() { items.forEach(i => { delete i.ai; }); sheet.classList.remove("open"); render(); say("Type a note or pick an example, then press Ask AI."); }
+  const ready = "Type a note or pick an example, then press Ask AI.";
+  function reset() { items.forEach(i => { delete i.ai; }); sheet.classList.remove("open"); render(); say(ready); }
+  document.addEventListener("weekchange", () => { note.value = ""; if (aiLive) say(ready); });
   function show(d) {
     const by = {}; d.items.forEach(i => { by[i.sku] = i; });
     items.forEach(i => { if (d.ai && by[i.sku]) i.ai = by[i.sku]; else delete i.ai; });
@@ -259,25 +397,31 @@ render();
     const n = d.items.filter(i => i.changed).length;
     const b = document.createElement("b"); b.textContent = n ? `AI changed ${n} ${n === 1 ? "item" : "items"}. ` : "AI kept the engine's order. ";
     const meta = document.createElement("div"); meta.className = "aimeta";
-    meta.textContent = `Decided by ${d.model} in ${d.seconds} seconds. Tap a changed item to see its reason.`;
+    meta.textContent = "Decided by " + aiFacts(d) + (n ? " Tap a changed item to see its reason." : "");
     const undo = document.createElement("button"); undo.type = "button"; undo.textContent = "Reset"; undo.onclick = reset;
-    meta.append(undo); out.append(b, d.summary, meta);
+    meta.append(undo); out.append(b, d.summary);
+    if (d.lookups && d.lookups.length) out.append(lookList(d.lookups));
+    out.append(meta);
   }
   async function go() {
     const text = note.value.trim(); if (!text || ask.disabled) return;
-    ask.disabled = true; note.disabled = true; say("The AI is reading the note and the engine's numbers\u2026");
+    ask.disabled = true; note.disabled = true; say("The AI is reading the note and looking things up\u2026");
+    const asked = week;
     try {
-      const r = await fetch("/api/order-note", { method:"POST", headers:{ "Content-Type":"application/json" }, body:JSON.stringify({ note:text }) });
-      show(await r.json());
-    } catch (e) { say("Could not reach the server. The engine's numbers are shown."); }
+      const r = await fetch("/api/order-note", { method:"POST", headers:{ "Content-Type":"application/json" }, body:JSON.stringify({ week:week.id, note:text }) });
+      const d = await r.json();
+      if (asked === week) show(d);
+    } catch (e) { if (asked === week) say("Could not reach the server. The engine's numbers are shown."); }
     ask.disabled = false; note.disabled = false;
   }
   ask.onclick = go; note.addEventListener("keydown", e => { if (e.key === "Enter") go(); });
   fetch("/api/status").then(r => r.ok ? r.json() : Promise.reject()).then(s => {
     if (!s.live) { say("The live AI is switched off right now. The tablet shows the engine's numbers."); return; }
-    note.disabled = false; ask.disabled = false; say("Type a note or pick an example, then press Ask AI.");
+    aiLive = true; note.disabled = false; ask.disabled = false; say(ready);
   }).catch(() => say("The live AI runs when this page is served from my server. Here the tablet shows the engine's numbers."));
 })();
+
+if (WEEKS.length) setWeek(WEEKS[0]);
 
 // Side panel: measured results
 (function () {
@@ -301,7 +445,7 @@ render();
   q.textContent = `The engine lost fewer sales than the simulated writer in ${s.engine_wins} of ${R.meta.stores} stores. The plain average is my own stand-in for a simple rule. It is not Trader Joe's actual AOQ, which I have no inside knowledge of.`;
   box.append(p, res, q);
   if (R.meta.train_seconds) document.getElementById("cheap").textContent =
-    `The model is small. Training on two years of one store's beer sales took ${R.meta.train_seconds.toFixed(1)} seconds on my PC, and working out one order takes about ${Math.round(R.meta.order_ms)} milliseconds. No paid AI service is needed to run it.`;
+    `The forecast is a small model. Training on two years of one store's beer sales took ${R.meta.train_seconds.toFixed(1)} seconds on my PC, and working out one order takes about ${Math.round(R.meta.order_ms)} milliseconds. The AI model is only called when a writer leaves a note or asks a question.`;
 })();
 </script>
 </body>

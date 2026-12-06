@@ -213,13 +213,15 @@
   <!-- ================= AI ================= -->
   <h2 id="ai">4. Where the AI is, and what it costs</h2>
   <p>The model in step 3 is a set of <span class="term">gradient-boosted decision trees</span>: a few hundred small yes/no flowcharts, each one built to correct the mistakes of the ones before it. It is machine learning in the plain sense. Nobody wrote a rule saying "order more before July 4". The model found that in the sales history, and it would find different patterns in a different store's history.</p>
-  <p>I chose it over a chatbot-style AI on purpose. Order suggestions are numbers, they have to be produced for every item in every store every day, and the store has to be able to trust them. This kind of model is a common choice for retail sales forecasting, it runs on an ordinary computer, and its answers can be traced back to the inputs, which is where the reasons on the tablet come from.</p>
+  <p>I did not use a language model for the numbers. Order suggestions have to be produced for every item in every store every day, and the store has to be able to trust them. This kind of model is a common choice for retail sales forecasting, it runs on an ordinary computer, and its answers can be traced back to the inputs, which is where the reasons on the tablet come from.</p>
+  <p><b>A language model sits on top, for the part numbers cannot do.</b> On the tablet a writer can ask a question about an item, or leave a note about something the sales data cannot know, such as a display coming down. The model is Claude, from Anthropic. My server does not hand it the engine's numbers. It gives it five lookups it can run: the whole order, the engine's full working for one item, an item's sales history, the run-out risk for any order size, and the calendar with the trucks. The model decides what to look up, my server runs each lookup and sends back the result, and that repeats until the model answers. Every answer on the tablet lists the lookups it made.</p>
+  <p>The model can only suggest whole cases from 0 to 6, and the server checks that before anything reaches the screen. The key for the AI service stays on the server. Questions and notes are limited to 300 characters, each visitor gets a few a minute, and the site has a daily cap. If the model is unavailable, the tablet shows the engine's numbers.</p>
   <div class="tiles" style="grid-template-columns:repeat(3,1fr)">
     <div class="tile"><div class="k">Time to train on two years of one store's beer sales</div><div class="v" data-v="train_s"></div><div class="c">on my home PC, no graphics card</div></div>
     <div class="tile"><div class="k">Time to work out one order (nine items)</div><div class="v" data-v="order_ms"></div><div class="c">including the 400 what-if runs per item</div></div>
-    <div class="tile"><div class="k">Paid AI services needed to run it</div><div class="v">None</div><div class="c">free, open-source Python tools</div></div>
+    <div class="tile"><div class="k">Calls to the AI model for a routine order</div><div class="v">None</div><div class="c">it is only called when a writer asks or leaves a note</div></div>
   </div>
-  <p class="cap">These timings are for nine items. A full store has thousands, and I have not tested at that size.</p>
+  <p class="cap">These timings are for nine items. A full store has thousands, and I have not tested at that size. In my tests a question or note took two or three calls to the AI model and 4 to 13 seconds.</p>
 
   <!-- ================= LIMITS ================= -->
   <h2 id="limits">5. Limits</h2>
@@ -228,7 +230,8 @@
     <li><b>The comparison methods are stand-ins.</b> The plain average is not the real AOQ, and the simulated writer is a simple model of a person.</li>
     <li><b>Nine beers, one order.</b> No spirits, no direct-from-vendor deliveries, no new items with no history.</li>
     <li><b>Sell-out detection is imperfect.</b> Between three and five of every ten hours it flagged were false alarms (<span data-v="right"></span> right in the history, <span data-v="right_t"></span> in the test year).</li>
-    <li><b>Not built yet:</b> letting the writer leave a note the engine learns from ("display coming down Sunday"), and a language-model layer to turn flagged items into plain-English advice.</li>
+    <li><b>The AI layer has been tried, not measured.</b> I have run it on a handful of notes and questions and read the answers. I have not scored how often its changes to an order would have helped.</li>
+    <li><b>The engine does not learn from notes.</b> A note changes tonight's order through the AI model. It is not fed back into the forecast.</li>
   </ul>
   <p style="margin-top:28px"><a class="back" href="./">&larr; Back to the tablet demo</a></p>
 </div>

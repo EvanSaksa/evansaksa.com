@@ -149,7 +149,7 @@
             <li data-s="1">A visitor opens evansaksa.com. The name points at Cloudflare, which handles HTTPS. The server's own address is never published.</li>
             <li data-s="2">Cloudflare hands the request to a tunnel that the container opened from the inside. The site needs no open port.</li>
             <li data-s="3">The web service answers. It runs as a user that cannot log in, inside a systemd sandbox, and can write to one log folder.</li>
-            <li data-s="4">If the visitor uses the AI note box, the service calls the model over HTTPS. The key stays on the server, and per-visitor and daily limits cap the cost.</li>
+            <li data-s="4">If the visitor asks the AI a question or leaves it a note, the service calls the model over HTTPS. The key stays on the server, and per-visitor and daily limits cap the cost.</li>
             <li data-s="5">The container cannot open a connection to anything on the private network. A test re-checks that every 15 minutes.</li>
             <li data-s="6">To ship a change, I push a commit to the public repo on GitHub.</li>
             <li data-s="7">Once a minute the updater asks GitHub for new commits. It pulls, installs and restarts the service on its own. The first test went from push to live in 42 seconds.</li>
@@ -210,7 +210,7 @@
               <div class="wire wire-dash" data-s="5"><em>Blocked by firewall</em></div>
             </div>
             <div class="flow-grid">
-              <div class="node node-out" data-s="4"><b>AI service</b><span>Called only for the note box</span></div>
+              <div class="node node-out" data-s="4"><b>AI service</b><span>Called only when a visitor asks</span></div>
               <div class="node node-out" data-s="5"><b>Private network</b><span>The server and every other machine</span></div>
             </div>
           </div>
@@ -287,8 +287,8 @@
           <li><b>Secrets</b><span>The API key sits in one file that only root and the service can read. It is not in git and is never sent to the browser. The tunnel's token was entered on the server and is not in the repo.</span></li>
           <li><b>Patching</b><span>Security updates install on their own every day.</span></li>
           <li><b>Browser rules</b><span>A content security policy that only allows this site's own files, HTTPS enforced with HSTS, no framing by other sites and no content-type sniffing.</span></li>
-          <li><b>AI spending</b><span>Notes are capped at 300 characters. Each visitor gets 4 a minute and 25 a day, the whole site 200 a day, and any failure falls back to the engine's own numbers.</span></li>
-          <li><b>Logs</b><span>AI requests are logged with a hash of the visitor's address, never the address itself, and the text of the note is not stored.</span></li>
+          <li><b>AI spending</b><span>Questions and notes are capped at 300 characters. Each visitor gets 4 a minute and 25 a day, the whole site 200 a day, and any failure falls back to the engine's own numbers.</span></li>
+          <li><b>Logs</b><span>AI requests are logged with a hash of the visitor's address, never the address itself, and the text of the question or note is not stored.</span></li>
         </ul>
       </div>
     </div>
@@ -447,7 +447,7 @@
       set('.js-test-sum', testSummary() + ', ' + ago(data.selftest.at));
       set('.js-test-when', 'Last run ' + ago(data.selftest.at));
     }
-    if (data.ai) set('.js-ai', data.ai.live ? data.ai.remaining_today + ' of ' + data.ai.daily_cap : 'The note box is switched off');
+    if (data.ai) set('.js-ai', data.ai.live ? data.ai.remaining_today + ' of ' + data.ai.daily_cap : 'The AI is switched off');
   }
 
   function load() {

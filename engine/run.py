@@ -1,6 +1,7 @@
 """Train the engine, score it against the other ways of ordering, and write the website's data.
 
-Run:  python run.py
+Run:  python run.py            the whole thing, about three minutes
+      python run.py --weeks    only the weeks the tablet shows, about 30 seconds
 
 Each simulated store runs 2024-2025 with the simulated writer ordering. The engine learns from
 those two years. Then 2026 is replayed once per ordering method, with the same customers each time.
@@ -70,22 +71,53 @@ def plural(n, word):
     return f"{n} {word}" if n == 1 else f"{n} {word}s"
 
 
-def tablet(world, run, policy):
-    """Pick one Friday from the simulated year and lay out the engine's order for it."""
-    best = None
-    for di in range(world.test_idx + 14, world.sim_days):
-        day = world.days[di]
-        if day.wd != 4 or (di, 0) not in policy.notes:
-            continue
-        if any(world.days[j].closed for j in range(di - 7, min(di + 5, world.sim_days))):
-            continue                                     # keep the example week free of closed days
-        notes = [policy.notes[(di, i)] for i in range(len(ITEMS))]
-        fresh = [n for n in notes if n["sold_out"] and (day.date - n["last_sale"].date()).days <= 3]
-        pts = (6 * (len(fresh) >= 1) + 3 * (sum(n["in_back"] for n in notes) == 1)
-               + 2 * (max(n["holiday_x"] for n in notes) >= 1.12) + (3 <= sum(n["q"] > 0 for n in notes) <= 6))
-        if best is None or pts >= best[0]:
-            best = (pts, di, notes)
-    _, di, notes = best
+# The Fridays the tablet can show, picked by hand from store 0's simulated year.
+SCENARIOS = [
+    ("sellout", "A sell-out", "2026-08-07"),
+    ("holiday", "Holiday weekend", "2026-07-03"),
+    ("back", "Stuck in the back", "2026-06-05"),
+    ("ordinary", "An ordinary week", "2026-12-04"),
+]
+HISTORY_DAYS = 28
+
+
+def nice(name):
+    """SIMPLER TIMES LAGER 12PK -> Simpler Times Lager 12PK"""
+    return " ".join(w if "." in w or any(c.isdigit() for c in w) else w.capitalize() for w in name.split())
+
+
+def history(world, run, policy, i, di, note):
+    """What the engine can see of one item's last four weeks: sales, deliveries, and its own sell-out calls."""
+    day, it = world.days[di], ITEMS[i]
+    spans = [(a, b) for a, b in policy.t.flags[i] if b <= day.close_dt]
+    if note["sold_out"]:
+        spans.append((note["last_sale"], day.close_dt))
+    units, out, came = [], [], []
+    for d in range(di - HISTORY_DAYS + 1, di + 1):
+        dd = world.days[d]
+        units.append(int(run.units[i][d]))
+        hours = sum(max(0.0, (min(b, dd.close_dt) - max(a, dd.open_dt)).total_seconds() / 3600) for a, b in spans)
+        out.append(-1 if dd.closed else round(hours, 1))
+        came.append(sum(u for m, u, _ in run.receipts[i] if m.date() == dd.date and m <= day.close_dt) // it.pu)
+    y = di - 364                                          # the same Friday a year earlier
+    return {"from": world.days[di - HISTORY_DAYS + 1].date.isoformat(), "units": units, "out_hours": out, "delivered": came,
+            "last_year": [round(sum(run.units[i][y - 6:y + 1]) / it.pu, 1), round(sum(run.units[i][y + 1:y + 8]) / it.pu, 1)]}
+
+
+def calendar(world, di, last):
+    """The week before the order and the days it has to cover. Past highs are real; later ones are the forecast."""
+    rows = []
+    for d in range(di - 6, last + 1):
+        dd = world.days[d]
+        high = dd.temp if d <= di else dd.temp - dd.anom + world.forecast_anom(di, d)
+        rows.append({"date": dd.date.isoformat(), "day": DAYNAME[dd.wd], "holiday": dd.holiday, "event": dd.local_event,
+                     "closed": dd.closed, "high_f": round(high), "forecast": d > di})
+    return rows
+
+
+def week(world, run, policy, di):
+    """Lay out the engine's order for one Friday of the simulated year."""
+    notes = [policy.notes[(di, i)] for i in range(len(ITEMS))]
     day = world.days[di]
     rows = []
     for i, (it, n) in enumerate(zip(ITEMS, notes)):
@@ -118,14 +150,31 @@ def tablet(world, run, policy):
             why.append(f"This order lands {arrive}. With nothing ordered, the chance of running out before {nxt} is {pct(n['risks'][0])}. With {plural(n['q'], 'case')} it is {pct(n['risks'][n['q']])}.")
         else:
             why.append(f"This order lands {arrive}. With nothing ordered, the chance of running out before {nxt} is {pct(n['risks'][0])}, inside the {round(100 * policy.risk)}% target.")
-        rows.append({"cat": it.cat, "sku": it.sku, "name": it.name, "price": f"{it.price:.3f}", "pu": it.pu, "max": 99,
+        rows.append({"cat": it.cat, "sku": it.sku, "name": it.name, "nice": nice(it.name), "price": f"{it.price:.3f}", "pu": it.pu, "max": 99,
                      "wed": wed, "thu": 0, "fri": 0, "aoq": n["q"], "onHand": round(n["est"] / it.pu, 1),
-                     "risk": r0, "risks": [round(100 * float(x), 1) for x in n["risks"][:5]],
+                     "risk": r0, "risks": [round(100 * float(x), 1) for x in n["risks"]],
                      "expected": round(sum(n["mu"]) / it.pu, 2), "flag": flag, "why": why,
                      "days": [{"day": DAYNAME[world.days[t].wd], "cases": round(m / it.pu, 2)} for t, m in zip(n["targets"], n["mu"])],
                      "coming": [{"day": DAYNAME[when.weekday()], "cases": units // it.pu} for when, units in sorted(n["coming"].items())],
-                     "lands": arrive, "covers_until": nxt})
-    return {"date": day.date.isoformat(), "rows": rows}
+                     "lands": arrive, "covers_until": nxt, "history": history(world, run, policy, i, di, n)})
+    return {"date": day.date.isoformat(), "rows": rows, "calendar": calendar(world, di, max(notes[0]["targets"]))}
+
+
+def weeks(world, run, policy):
+    """The Fridays in SCENARIOS, each with a line saying what is going on that week."""
+    by_date = {d.date.isoformat(): d.idx for d in world.days}
+    out = []
+    for key, label, when in SCENARIOS:
+        wk = week(world, run, policy, by_date[when])
+        names = lambda flag: " and ".join(r["nice"] for r in wk["rows"] if r["flag"] == flag)
+        holiday = next((c for c in wk["calendar"] if c["forecast"] and c["holiday"]), None)
+        blurb = {"sellout": f"{names('Probably sold out')} went quiet and is probably sold out.",
+                 "holiday": holiday and f"{holiday['holiday']} is {holiday['day']}. This order lands {wk['rows'][0]['lands']}, after it.",
+                 "back": f"A delivery of {names('Check the back')} was marked in, but none has sold since.",
+                 "ordinary": "Nothing unusual. Most weeks look like this."}[key]
+        out.append({"id": key, "label": label, "blurb": blurb or "",
+                    "schedule": [[DAYNAME[a], DAYNAME[b]] for a, b in SCHEDULE], **wk})
+    return out
 
 
 def sellout_example(world, base, tracker):
@@ -225,7 +274,22 @@ def write_csv(path, header, rows):
         w.writerows(rows)
 
 
+def weeks_only():
+    """Rebuild just the tablet's weeks in results.js. About 30 seconds, where the full run takes three minutes."""
+    k = evaluate(SEEDS[0], keep=True)["keep"]
+    path = SITE / "results.js"
+    text = path.read_text(encoding="utf-8")
+    out = json.loads(text[text.index("{"):].rstrip().rstrip(";"))
+    out["weeks"] = json.loads(json.dumps(weeks(k["world"], k["engine_run"], k["policy"]), default=str))
+    out["tablet"] = out["weeks"][0]
+    path.write_text("window.RESULTS = " + json.dumps(out, default=str) + ";\n", encoding="utf-8")
+    for wk in out["weeks"]:
+        print(wk["date"], wk["label"], "|", wk["blurb"], [(r["aoq"], r["flag"]) for r in wk["rows"]])
+
+
 def main():
+    if "--weeks" in sys.argv:
+        return weeks_only()
     results = []
     for s in SEEDS:
         results.append(evaluate(s, keep=(s == SEEDS[0])))
@@ -299,8 +363,9 @@ def main():
         "sellout": sellout_example(w, base, tr),
         "holiday_chart": holiday_chart,
         "stock_chart": stock_chart,
-        "tablet": tablet(w, k["engine_run"], pol),
+        "weeks": weeks(w, k["engine_run"], pol),
     }
+    out["tablet"] = out["weeks"][0]
     (SITE / "results.js").write_text("window.RESULTS = " + json.dumps(out, default=str) + ";\n", encoding="utf-8")
 
     print("At the writer's stock level (%.1f days of stock), share of demand lost:" % ref["days_of_stock"])
