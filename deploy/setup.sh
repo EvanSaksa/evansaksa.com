@@ -36,7 +36,9 @@ id portfolio >/dev/null 2>&1 || useradd --system --home-dir $APP --shell /usr/sb
 # left out of the site. The log folder and the key file are never touched.
 mkdir -p $APP/website $APP/server/logs
 rsync -a --delete --exclude '_design' --exclude '*.bat' $SRC/website/ $APP/website/
-rsync -a --delete --exclude 'logs' --exclude '.env' --exclude '.env.example' --exclude '__pycache__' $SRC/server/ $APP/server/
+rsync -a --delete --exclude 'logs' --exclude '.env' --exclude '.env.example' --exclude 'commit.txt' --exclude '__pycache__' $SRC/server/ $APP/server/
+# Record which commit is live; the service reports it at /api/status.
+git -C $SRC rev-parse --short HEAD > $APP/server/commit.txt
 
 [ -x $APP/venv/bin/python ] || python3 -m venv $APP/venv
 $APP/venv/bin/pip install -q --disable-pip-version-check -r $APP/server/requirements.txt

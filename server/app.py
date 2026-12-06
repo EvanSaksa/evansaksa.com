@@ -57,6 +57,10 @@ PER_MINUTE = int(os.environ.get("ORDER_AI_PER_MINUTE", "4"))
 PER_DAY = int(os.environ.get("ORDER_AI_PER_DAY", "25"))
 IP_HEADER = os.environ.get("ORDER_AI_IP_HEADER", "")
 MOCK = os.environ.get("ORDER_AI_MOCK") == "1"
+try:        # written on the server at each update: the git commit that is live
+    COMMIT = (HERE / "commit.txt").read_text(encoding="utf-8").strip()[:12]
+except OSError:
+    COMMIT = "local"
 HAS_KEY = bool(os.environ.get("ANTHROPIC_API_KEY") or os.environ.get("ANTHROPIC_AUTH_TOKEN"))
 
 (HERE / "logs").mkdir(exist_ok=True)
@@ -265,7 +269,7 @@ class NoteIn(BaseModel):
 @app.get("/api/status")
 def status():
     return {"live": bool(client) or MOCK, "model": "test mode" if MOCK else MODEL, "remaining_today": limits.remaining(),
-            "note_limit": NOTE_LIMIT}
+            "note_limit": NOTE_LIMIT, "commit": COMMIT}
 
 
 @app.post("/api/order-note")
